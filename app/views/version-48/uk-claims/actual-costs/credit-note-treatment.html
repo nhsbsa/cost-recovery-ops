@@ -75,11 +75,30 @@ Credit note treatment details
   {% set personalIdentificationNumber = '27294471' %}
   {% set initialCost = '55.00' %}
 
+  {# Contested treatment details #}
+  {% set creditedCost = '55.00' %}
+  {% set contestedCost = '25.00' %}
+  {% set reasonForContestation = 'The claim has been contested [03]' %}
+
 {% endif %}
 
 {# Original treatment dates #}
-{% set currentStartDate = '01/03/2025' %}
-{% set currentEndDate = '05/03/2025' %}
+{% if treatment == 'Charlie' %}
+
+  {% set currentStartDate = '01/03/2025' %}
+  {% set currentEndDate = '05/03/2025' %}
+
+{% elif treatment == 'Joel' %}
+
+  {% set currentStartDate = '12/05/2025' %}
+  {% set currentEndDate = '16/05/2025' %}
+
+{% else %}
+
+  {% set currentStartDate = '08/09/2025' %}
+  {% set currentEndDate = '12/09/2025' %}
+
+{% endif %}
 
 {# Retrieve the crediting answers for this treatment #}
 {% set partialCredit = treatmentDetails['partially-credit-treatment-cost'] or 'No' %}
@@ -276,7 +295,8 @@ Credit note treatment details
                       </dd>
                     </div>
 
-                    {% if status == 'Credited' %}
+                    {# Display credited details whenever credit information has been saved #}
+                    {% if data.creditedTreatmentDetails and data.creditedTreatmentDetails[treatment] %}
 
                       <div class="nhsuk-summary-list__row">
                         <dt class="nhsuk-summary-list__key">
@@ -305,66 +325,74 @@ Credit note treatment details
                         </dd>
                       </div>
 
-                      {% if reason %}
-                        <div class="nhsuk-summary-list__row">
-                          <dt class="nhsuk-summary-list__key">
-                            Reason for crediting treatment cost
-                          </dt>
-                          <dd class="nhsuk-summary-list__value">
-                            {{ reason }}
-                          </dd>
-                        </div>
-                      {% endif %}
+                      <div class="nhsuk-summary-list__row">
+                        <dt class="nhsuk-summary-list__key">
+                          Reason for crediting treatment cost
+                        </dt>
+                        <dd class="nhsuk-summary-list__value">
+                          {{ reason }}
+                        </dd>
+                      </div>
 
                     {% endif %}
-
                   </dl>
-
                 </div>
               </div>
             </div>
 
-            {% if data.treatmentStatus == 'contested' %}
-              <div class="nhsuk-grid-column-one-half">
-                <div class="nhsuk-card">
-                  <div class="nhsuk-card__content">
+                    {% if data['treatment-contested'] == 'yes' and status == 'Contested' %}
+                    <div class="nhsuk-grid-column-one-half">
+                      <div class="nhsuk-card">
+                        <div class="nhsuk-card__content">
 
-                    <dl class="nhsuk-summary-list">
-                      <div class="nhsuk-summary-list__row">
-                        <dt class="nhsuk-summary-list__key">
-                          Reason for contestation
-                        </dt>
-                        <dd class="nhsuk-summary-list__value">
-                          X
-                        </dd>
-                      </div>
+                          <h2 class="nhsuk-heading-m">Contestation details</h2>
 
-                      <div class="nhsuk-summary-list__row">
-                        <dt class="nhsuk-summary-list__key">
-                          Contested cost (£)
-                        </dt>
-                        <dd class="nhsuk-summary-list__value">
-                          X
-                        </dd>
-                      </div>
-                    </dl>
+                          <dl class="nhsuk-summary-list">
 
-                    <div class="button-container">
-                      <div class="action-buttons">
-                        <button class="nhsuk-button nhsuk-button--secondary" style="margin-top: 10px;" type="submit" id="acceptContestationButton" name="action" value="accept-contestation">
-                          Accept contestation
-                        </button>
+                            <div class="nhsuk-summary-list__row">
+                              <dt class="nhsuk-summary-list__key">
+                                Reason for contestation
+                              </dt>
+                              <dd class="nhsuk-summary-list__value">
+                                {{ reasonForContestation }}
+                              </dd>
+                            </div>
 
-                        <button class="nhsuk-button nhsuk-button--secondary" style="margin-top: 10px;" type="submit" id="rejectContestationButton" name="action" value="reject-contestation">
-                          Reject contestation
-                        </button>
+                            <div class="nhsuk-summary-list__row">
+                              <dt class="nhsuk-summary-list__key">
+                                Credited cost (£)
+                              </dt>
+                              <dd class="nhsuk-summary-list__value">
+                                {{ creditedCost }}
+                              </dd>
+                            </div>
+
+                            <div class="nhsuk-summary-list__row">
+                              <dt class="nhsuk-summary-list__key">
+                                Contested cost (£)
+                              </dt>
+                              <dd class="nhsuk-summary-list__value">
+                                {{ contestedCost }}
+                              </dd>
+                            </div>
+
+                          </dl>
+
+
+                          <div class="button-container">
+                            <a class="nhsuk-button nhsuk-button--secondary" type="submit" id="acceptContestationButton" name="action" value="accept-contestation" style="margin-right:20px;">Accept contestation</a>
+                            <a class="nhsuk-button nhsuk-button--secondary" type="submit" id="rejectContestationButton" name="action" value="reject-contestation">Reject contestation</a>
+                          </div>
+
+                        </div>
                       </div>
                     </div>
+                  {% endif %}
 
-                  </div>
-                </div>
+                  
               </div>
-            {% endif %}
+            </div>
+
 
           </div>
 

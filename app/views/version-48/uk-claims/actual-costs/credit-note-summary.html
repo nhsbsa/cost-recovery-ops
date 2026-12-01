@@ -33,7 +33,7 @@ Credit note summary
           <li class="nhsuk-breadcrumb__list-item">
             <a class="nhsuk-breadcrumb__link" href="credit-notes">View Claim ID (Credit notes)</a>
           </li>
-          <li class="nhsuk-breadcrumb__list-item">View Credit Note ID (Credit note summary)</li>
+          <li class="nhsuk-breadcrumb__list-item">View Credit note ID (Credit note summary)</li>
         </ol>
       </div>
     </div>
@@ -61,7 +61,7 @@ Credit note summary
             <div class="nhsuk-grid-row">
               <div class="nhsuk-grid-column-two-thirds">
                 <h1 class="nhsuk-heading-l" style="margin-bottom: 20px;">
-                  Credit note ID 8191113: Claim ID 100005<br>
+                  Claim ID 100005 - Credit note ID 8191113<br>
                   Credit note summary
                 </h1>
               </div>
@@ -103,7 +103,7 @@ Credit note summary
 
             <form action="credit-note-summary" method="post">
 
-            {% set status = data.treatmentStatuses['Jane'] %}
+            
 
             <!-- Beginning of content -->
             <div class="nhsuk-grid-row">
@@ -136,18 +136,29 @@ Credit note summary
                           Number of treatments within credit note
                         </dt>
                         <dd class="nhsuk-summary-list__value">
-                          3
+                          {{ totalTreatmentCount }}
                         </dd>
                       </div>
 
                       <div class="nhsuk-summary-list__row">
                         <dt class="nhsuk-summary-list__key">
-                          Total amount of treatments within credit note
+                          Total amount added to credit note
                         </dt>
                         <dd class="nhsuk-summary-list__value">
-                          £854.00
+                          £{{ totalAddedAmount }}
                         </dd>
                       </div>
+
+                      {% if hasCreditedTreatment %}
+                        <div class="nhsuk-summary-list__row">
+                          <dt class="nhsuk-summary-list__key">
+                            Total amount credited
+                          </dt>
+                          <dd class="nhsuk-summary-list__value">
+                            £{{ totalCreditedAmount }}
+                          </dd>
+                        </div>
+                      {% endif %}
 
                     </dl>
 
@@ -184,7 +195,7 @@ Credit note summary
                           <label class="nhsuk-label nhsuk-date-input__label" for="date-s085-sent-to-ms-day">
                             Day
                           </label>
-                          <input class="nhsuk-input nhsuk-date-input__input nhsuk-input--width-2" id="date-s085-sent-to-ms-day" name="date-s085-sent-to-ms-day" type="text" pattern="[0-9]*" inputmode="numeric" value="{{ dateParts[0] }}" >
+                          <input class="nhsuk-input nhsuk-date-input__input nhsuk-input--width-2" id="date-s085-sent-to-ms-day" name="date-s085-sent-to-ms-day" type="text" pattern="[0-9]*" inputmode="numeric" value="{{ dateParts[0] }}" {% if data['credit-note-summary-editing'] != 'yes' %}disabled{% endif %}>
                         </div>
                       </div>
                       <div class="nhsuk-date-input__item">
@@ -192,7 +203,7 @@ Credit note summary
                           <label class="nhsuk-label nhsuk-date-input__label" for="date-s085-sent-to-ms-month">
                             Month
                           </label>
-                          <input class="nhsuk-input nhsuk-date-input__input nhsuk-input--width-2" id="date-s085-sent-to-ms-month" name="date-s085-sent-to-ms-month" type="text" pattern="[0-9]*" inputmode="numeric" value="{{ dateParts[1] }}" >
+                          <input class="nhsuk-input nhsuk-date-input__input nhsuk-input--width-2" id="date-s085-sent-to-ms-month" name="date-s085-sent-to-ms-month" type="text" pattern="[0-9]*" inputmode="numeric" value="{{ dateParts[1] }}" {% if data['credit-note-summary-editing'] != 'yes' %}disabled{% endif %}>
                         </div>
                       </div>
                       <div class="nhsuk-date-input__item">
@@ -200,7 +211,7 @@ Credit note summary
                           <label class="nhsuk-label nhsuk-date-input__label" for="date-s085-sent-to-ms-year">
                             Year
                           </label>
-                          <input class="nhsuk-input nhsuk-date-input__input nhsuk-input--width-4" id="date-s085-sent-to-ms-year" name="date-s085-sent-to-ms-year" type="text" pattern="[0-9]*" inputmode="numeric" value="{{ dateParts[2] }}">
+                          <input class="nhsuk-input nhsuk-date-input__input nhsuk-input--width-4" id="date-s085-sent-to-ms-year" name="date-s085-sent-to-ms-year" type="text" pattern="[0-9]*" inputmode="numeric" value="{{ dateParts[2] }}" {% if data['credit-note-summary-editing'] != 'yes' %}disabled{% endif %}>
                         </div>
                       </div>
                     </div>
@@ -213,7 +224,7 @@ Credit note summary
                     <div class="nhsuk-hint" id="contact-hint">
                       Enter full name
                     </div>
-                    <input class="nhsuk-input nhsuk-input--width-20" id="s085-sent-to-ms-by" name="s085-sent-to-ms-by" type="text" value="{{ data['s085-sent-to-ms-by'] }}">
+                    <input class="nhsuk-input nhsuk-input--width-20" id="s085-sent-to-ms-by" name="s085-sent-to-ms-by" type="text" value="{{ data['s085-sent-to-ms-by'] }}" {% if data['credit-note-summary-editing'] != 'yes' %}disabled{% endif %}>
                   </div>
 
                  
@@ -235,7 +246,7 @@ Credit note summary
                           <label class="nhsuk-label nhsuk-date-input__label" for="date-s085-delivered-to-ms-day">
                             Day
                           </label>
-                          <input class="nhsuk-input nhsuk-date-input__input nhsuk-input--width-2" id="date-s085-delivered-to-ms-day" name="date-s085-delivered-to-ms-day" type="text" pattern="[0-9]*" inputmode="numeric" value="{{ dateParts[0] }}">
+                          <input class="nhsuk-input nhsuk-date-input__input nhsuk-input--width-2" id="date-s085-delivered-to-ms-day" name="date-s085-delivered-to-ms-day" type="text" pattern="[0-9]*" inputmode="numeric" value="{{ dateParts[0] }}" {% if data['credit-note-summary-editing'] != 'yes' %}disabled{% endif %}>
                         </div>
                       </div>
                       <div class="nhsuk-date-input__item">
@@ -243,7 +254,7 @@ Credit note summary
                           <label class="nhsuk-label nhsuk-date-input__label" for="date-s085-delivered-to-ms-month">
                             Month
                           </label>
-                          <input class="nhsuk-input nhsuk-date-input__input nhsuk-input--width-2" id="date-s085-delivered-to-ms-month" name="date-s085-delivered-to-ms-month" type="text" pattern="[0-9]*" inputmode="numeric" value="{{ dateParts[1] }}">
+                          <input class="nhsuk-input nhsuk-date-input__input nhsuk-input--width-2" id="date-s085-delivered-to-ms-month" name="date-s085-delivered-to-ms-month" type="text" pattern="[0-9]*" inputmode="numeric" value="{{ dateParts[1] }}" {% if data['credit-note-summary-editing'] != 'yes' %}disabled{% endif %}>
                         </div>
                       </div>
                       <div class="nhsuk-date-input__item">
@@ -251,7 +262,7 @@ Credit note summary
                           <label class="nhsuk-label nhsuk-date-input__label" for="date-s085-delivered-to-ms-year">
                             Year
                           </label>
-                          <input class="nhsuk-input nhsuk-date-input__input nhsuk-input--width-4" id="date-s085-delivered-to-ms-year" name="date-s085-delivered-to-ms-year" type="text" pattern="[0-9]*" inputmode="numeric" value="{{ dateParts[2] }}">
+                          <input class="nhsuk-input nhsuk-date-input__input nhsuk-input--width-4" id="date-s085-delivered-to-ms-year" name="date-s085-delivered-to-ms-year" type="text" pattern="[0-9]*" inputmode="numeric" value="{{ dateParts[2] }}" {% if data['credit-note-summary-editing'] != 'yes' %}disabled{% endif %}>
                         </div>
                       </div>
                     </div>
@@ -264,17 +275,16 @@ Credit note summary
 
                   <div class="button-container">
                     <div class="action-buttons">
-                      <button class="nhsuk-button" type="submit" style="margin-right: 20px; margin-top: 20px;">
-                        Save credit note summary
-                      </button>
-                  
-                      <!-- Conditionally show Edit Claim Summary button -->
-                      {% if data['credit-note-summary-details-updated'] == 'yes' %}
-                        <button class="nhsuk-button nhsuk-button--secondary" type="submit" id="editCreditNoteButton" name="action" value="editCreditNoteSummary" style="margin-top: 20px;">
+                      {% if data['credit-note-summary-editing'] == 'yes' %}
+                        <button class="nhsuk-button" type="submit" name="action" value="saveCreditNoteSummary" style="margin-right: 20px; margin-top: 20px;">
+                          Save credit note summary
+                        </button>
+                      {% else %}
+
+                        <button class="nhsuk-button nhsuk-button--secondary" type="submit" name="action" value="editCreditNoteSummary" style="margin-top: 20px;">
                           Edit credit note summary
                         </button>
                       {% endif %}
-
                     </div>
                   </div>
 

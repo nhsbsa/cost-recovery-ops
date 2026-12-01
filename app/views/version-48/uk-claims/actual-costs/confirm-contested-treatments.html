@@ -1,0 +1,92 @@
+<!-- Use this page as the index for your project -->
+
+<!-- ADDING CUSTOM CSS - Add your custom CSS or Sass in /app/assets/sass/main.scss -->
+
+<!-- Extends the layout from /views/layout.html -->
+{% extends 'layout-sidebar.html' %}
+<!-- 
+  In /views/layout.html you can:
+    - change the header and footer 
+    - add custom CSS and JavaScript
+-->
+
+<!-- Set the page title inside the pageTitle block -->
+{% block pageTitle %}
+Confirm treatments within S087
+{% endblock %}
+
+<!-- Your page content goes inside the content block -->
+<!-- More info and code for the page layout can be found at https://beta.nhs.uk/service-manual/styles-components-patterns/layout -->
+{% block content %}
+<div class="nhsBSA-sidebar-container">
+    <div class="nhsBSA-sidebar-wrapper">
+      <div class="nhsBSA-sidebar-content">
+        <div class="nhsuk-width-container-fluid">
+          <div class="nhsuk-main-wrapper" id="maincontent">
+
+            <form action="confirm-contested-treatments" method="post">
+
+            
+              <div class="nhsuk-grid-row">
+                <div class="nhsuk-grid-column-two-thirds">
+                  <h1 class="nhsuk-heading-xl" style="margin-top: 40px; margin-bottom: 20px;">
+                    Confirm treatments within S087
+                  </h1>
+                </div>
+              
+                <div class="nhsuk-grid-column-one-third" style="margin-top: 40px; display: flex; justify-content: flex-end; align-items: flex-start;">
+                  <div style="display: flex; gap: 20px; flex-wrap: wrap;">
+                    <button class="nhsuk-button nhsuk-button--primary" type="submit" id="confirm-button">
+                      Confirm
+                    </button>
+                  </div>
+                </div>
+              </div>
+              
+              <div class="nhsuk-grid-row">
+                <div class="nhsuk-grid-column-two-thirds">
+                  <p id="invoices-summary">This S087 contains <b>1</b> treatment costing <b>£25.00</b> in total.</p>
+                    
+                  <p>Confirm these are the correct treatments to  include in the S087.</p>
+
+                  <p>View the treatment details to see the reason for contestation.</p>
+                </div>
+              </div>
+              
+              
+
+                <div class="nhsuk-form-group" id="contestedTreatments-section">
+                  <table role="table" id="contestedTreatmentsTable" class="nhsuk-table-responsive">
+                    <thead role="rowgroup" class="nhsuk-table__head" id="contestedTreatments">
+                      <tr role="row">
+                        <th role="columnheader" scope="col">Treatment ID</th>
+                        <th role="columnheader" scope="col">First names</th>
+                        <th role="columnheader" scope="col">Last name</th>
+                        <th role="columnheader" scope="col">Entitlement</th>
+                        <th role="columnheader" scope="col">Credited cost (£)</th>
+                        <th role="columnheader" scope="col">Contested cost (£)</th>
+                        <th role="columnheader" scope="col">Agreement</th>
+                      </tr>
+                    </thead>
+                    <tbody class="nhsuk-table__body">
+                      <tr class="nhsuk-table__row">
+                        <td class="nhsuk-table__cell" data-label="Treatment ID">559015577</td>
+                        <td class="nhsuk-table__cell" data-label="First names">Elijah</td>
+                        <td class="nhsuk-table__cell" data-label="Last name">Hill</td>
+                        <td class="nhsuk-table__cell" data-label="Entitlement">EHIC</td>
+                        <td class="nhsuk-table__cell" data-label="Credited cost (£)">55.00</td>
+                        <td class="nhsuk-table__cell" data-label="Contested cost (£)">25.00</td>
+                        <td class="nhsuk-table__cell" data-label="Agreement">TCA</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+            
+              </form>
+
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

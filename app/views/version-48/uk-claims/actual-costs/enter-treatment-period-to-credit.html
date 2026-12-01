@@ -24,6 +24,28 @@ Enter the period of treatment to credit back to the member state
 <!-- Your page content goes inside the content block -->
 <!-- More info and code for the page layout can be found at https://beta.nhs.uk/service-manual/styles-components-patterns/layout -->
 {% block content %}
+
+{# Identify the selected treatment #}
+{% set treatment = data['credit-note-treatment'] or 'Charlie' %}
+
+{# Set the original treatment period #}
+{% if treatment == 'Charlie' %}
+
+  {% set currentStartDate = '01/03/2025' %}
+  {% set currentEndDate = '05/03/2025' %}
+
+{% elif treatment == 'Joel' %}
+
+  {% set currentStartDate = '12/05/2025' %}
+  {% set currentEndDate = '16/05/2025' %}
+
+{% else %}
+
+  {% set currentStartDate = '08/09/2025' %}
+  {% set currentEndDate = '12/09/2025' %}
+
+{% endif %}
+
 <div class="nhsBSA-sidebar-container">
     <div class="nhsBSA-sidebar-wrapper">
       <div class="nhsBSA-sidebar-content">
@@ -61,7 +83,7 @@ Enter the period of treatment to credit back to the member state
                         Current treatment start date
                       </dt>
                       <dd class="nhsuk-summary-list__value">
-                        01/03/2025
+                        {{ currentStartDate }}
                       </dd>
                     </div>
                     <div class="nhsuk-summary-list__row">
@@ -69,7 +91,7 @@ Enter the period of treatment to credit back to the member state
                         Current treatment end date
                       </dt>
                       <dd class="nhsuk-summary-list__value">
-                        05/03/2025
+                        {{ currentEndDate }}
                       </dd>
                     </div>
                   </dl>

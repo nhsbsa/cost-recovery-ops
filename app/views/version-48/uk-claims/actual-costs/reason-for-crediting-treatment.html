@@ -1,112 +1,157 @@
-<!-- Use this page as the index for your project -->
 
-<!-- ADDING CUSTOM CSS - Add your custom CSS or Sass in /app/assets/sass/main.scss -->
-
-<!-- Extends the layout from /views/layout.html -->
 {% extends 'layout-sidebar.html' %}
-<!-- 
-  In /views/layout.html you can:
-    - change the header and footer 
-    - add custom CSS and JavaScript
--->
 
-<!-- Set the page title inside the pageTitle block -->
 {% block pageTitle %}
 Enter the reason for crediting this treatment cost (optional)
 {% endblock %}
 
-<!-- Breadcrumb goes inside the beforeContent block -->
 {% block beforeContent %}
-<!--start breadcrumb-->
-<!--end breadcrumb-->
 {% endblock %}
 
-<!-- Your page content goes inside the content block -->
-<!-- More info and code for the page layout can be found at https://beta.nhs.uk/service-manual/styles-components-patterns/layout -->
 {% block content %}
+
+{# Identify the selected treatment - defaults to Charlie #}
+{% set treatment = data['credit-note-treatment'] or 'Charlie' %}
+{% set treatmentDetails = (data.creditedTreatmentDetails or {})[treatment] or {} %}
+
+{# Set the original treatment information #}
+{% if treatment == 'Charlie' %}
+
+  {% set initialCost = '300.00' %}
+  {% set currentStartDate = '01/03/2025' %}
+  {% set currentEndDate = '05/03/2025' %}
+
+{% elif treatment == 'Joel' %}
+
+  {% set initialCost = '499.00' %}
+  {% set currentStartDate = '12/05/2025' %}
+  {% set currentEndDate = '16/05/2025' %}
+
+{% else %}
+
+  {% set initialCost = '55.00' %}
+  {% set currentStartDate = '08/09/2025' %}
+  {% set currentEndDate = '12/09/2025' %}
+
+{% endif %}
+
+{# Retrieve the user's credit period answers #}
+{% set fullPeriod = treatmentDetails['credit-full-treatment-period'] or 'No' %}
+
+{% set startDay = treatmentDetails['treatment-start-date-to-credit-day'] or currentStartDate.split('/')[0] %}
+{% set startMonth = treatmentDetails['treatment-start-date-to-credit-month'] or currentStartDate.split('/')[1] %}
+{% set startYear = treatmentDetails['treatment-start-date-to-credit-year'] or currentStartDate.split('/')[2] %}
+
+{% set endDay = treatmentDetails['treatment-end-date-to-credit-day'] or currentEndDate.split('/')[0] %}
+{% set endMonth = treatmentDetails['treatment-end-date-to-credit-month'] or currentEndDate.split('/')[1] %}
+{% set endYear = treatmentDetails['treatment-end-date-to-credit-year'] or currentEndDate.split('/')[2] %}
+
+{# Determine the period being credited #}
+{% if fullPeriod == 'Yes' %}
+
+  {% set creditedStartDate = currentStartDate %}
+  {% set creditedEndDate = currentEndDate %}
+
+{% else %}
+
+  {% set creditedStartDate = startDay ~ '/' ~ startMonth ~ '/' ~ startYear %}
+  {% set creditedEndDate = endDay ~ '/' ~ endMonth ~ '/' ~ endYear %}
+
+{% endif %}
+
+{# Determine the treatment cost being credited #}
+{% set costToCredit = treatmentDetails['treatment-cost-to-credit'] or data['treatment-cost-to-credit'] or initialCost %}
+
 <div class="nhsBSA-sidebar-container">
-    <div class="nhsBSA-sidebar-wrapper">
-      <div class="nhsBSA-sidebar-content">
-        <div class="nhsuk-width-container-fluid">
-          <div class="nhsuk-main-wrapper" id="maincontent">
+  <div class="nhsBSA-sidebar-wrapper">
+    <div class="nhsBSA-sidebar-content">
+      <div class="nhsuk-width-container-fluid">
+        <div class="nhsuk-main-wrapper" id="maincontent">
 
-            {{ backLink({
-              "href": "javascript:history.go(-1)",
-              "text": "Go back",
-              "classes": "nhsuk-u-margin-bottom-4"
-            }) }}
-    
-            <form action="reason-for-crediting-treatment" method="post">
+          {{ backLink({
+            "href": "javascript:history.go(-1)",
+            "text": "Go back",
+            "classes": "nhsuk-u-margin-bottom-4"
+          }) }}
 
-
+          <form action="reason-for-crediting-treatment" method="post">
 
             <div class="nhsuk-grid-row">
               <div class="nhsuk-grid-column-two-thirds">
 
-              <div class="nhsuk-form-group">
-            
-                <fieldset class="nhsuk-fieldset" aria-describedby="withdraw-hint">
-  
-                  <legend class="nhsuk-fieldset__legend nhsuk-fieldset__legend--xl">
-                    <h1 class="nhsuk-fieldset__heading">
-                      Enter the reason for crediting this treatment cost (optional)
-                    </h1>
-                  </legend>
+                <div class="nhsuk-form-group">
 
-                  <details class="nhsuk-details">
-                <summary class="nhsuk-details__summary">
-                  <span class="nhsuk-details__summary-text">
-                    View the treatment period and cost to be credited
-                  </span>
-                </summary>
-                <div class="nhsuk-details__text">
-                  <dl class="nhsuk-summary-list">
-                    <div class="nhsuk-summary-list__row">
-                      <dt class="nhsuk-summary-list__key">
-                        Start date of treatment to be credited
-                      </dt>
-                      <dd class="nhsuk-summary-list__value">
-                        01/03/2026
-                      </dd>
+                  <fieldset class="nhsuk-fieldset" aria-describedby="withdraw-hint">
+
+                    <legend class="nhsuk-fieldset__legend nhsuk-fieldset__legend--xl">
+                      <h1 class="nhsuk-fieldset__heading">
+                        Enter the reason for crediting this treatment cost
+                      </h1>
+                    </legend>
+
+                    <details class="nhsuk-details">
+                      <summary class="nhsuk-details__summary">
+                        <span class="nhsuk-details__summary-text">
+                          View the treatment period and cost to be credited
+                        </span>
+                      </summary>
+
+                      <div class="nhsuk-details__text">
+                        <dl class="nhsuk-summary-list">
+
+                          <div class="nhsuk-summary-list__row">
+                            <dt class="nhsuk-summary-list__key">
+                              Start date of treatment to be credited
+                            </dt>
+                            <dd class="nhsuk-summary-list__value">
+                              {{ creditedStartDate }}
+                            </dd>
+                          </div>
+
+                          <div class="nhsuk-summary-list__row">
+                            <dt class="nhsuk-summary-list__key">
+                              End date of treatment to be credited
+                            </dt>
+                            <dd class="nhsuk-summary-list__value">
+                              {{ creditedEndDate }}
+                            </dd>
+                          </div>
+
+                          <div class="nhsuk-summary-list__row">
+                            <dt class="nhsuk-summary-list__key">
+                              Treatment cost to be credited (£)
+                            </dt>
+                            <dd class="nhsuk-summary-list__value">
+                              {{ costToCredit }}
+                            </dd>
+                          </div>
+
+                        </dl>
+                      </div>
+                    </details>
+
+                    <div class="nhsuk-form-group" style="margin-bottom: 40px;">
+                      <div class="nhsuk-hint" id="example-hint">
+                        Enter reason
+                      </div>
+
+                      <textarea class="nhsuk-textarea" id="reason-for-crediting-treatment" rows="7" name="reason-for-crediting-treatment" maxlength="500">{{ treatmentDetails['reason-for-crediting-treatment'] or '' }}</textarea>
+                      <p id="charactersRemaining" class="nhsuk-hint" style="margin-top: -20px;" aria-hidden="true">500 characters remaining</p>
+                      <p id="char-count-screen-reader" class="nhsuk-u-visually-hidden" aria-live="polite">You can enter up to 500 characters</p>
                     </div>
-                    <div class="nhsuk-summary-list__row">
-                      <dt class="nhsuk-summary-list__key">
-                        End date of treatment to be credited
-                      </dt>
-                      <dd class="nhsuk-summary-list__value">
-                        03/03/2026
-                      </dd>
-                    </div>
-                    <div class="nhsuk-summary-list__row">
-                      <dt class="nhsuk-summary-list__key">
-                        Treatment cost to be credited (£)
-                      </dt>
-                      <dd class="nhsuk-summary-list__value">
-                        £100.00
-                      </dd>
-                    </div>
-                  </dl>
+
+                  </fieldset>
+
+                  <button class="nhsuk-button nhsuk-button--primary" type="submit" id="continue-button">
+                    Continue
+                  </button>
+
+                  <p><a href="credit-note-treatment">Cancel</a></p>
+
                 </div>
-              </details>
-             
-              <div class="nhsuk-form-group" style="margin-bottom: 40px;">
-                <div class="nhsuk-hint" id="example-hint">
-                  Enter reason
-                </div>
-                <textarea class="nhsuk-textarea" id="reason-for-crediting-treatment" rows="7" name="reason-for-crediting-treatment" maxlength="500"></textarea>
-                <p id="charactersRemaining" class="nhsuk-hint" style="margin-top: -20px;" aria-hidden="true">500 characters remaining</p>
-                <p id="char-count-screen-reader" class="nhsuk-u-visually-hidden" aria-live="polite">You can enter up to 500 characters</p>
+
               </div>
-
-              </fieldset>
-
-              <button class="nhsuk-button nhsuk-button--primary" type="submit" id="continue-button">Continue</button>
-
-              <p><a href="credit-note-treatment">Cancel</a></p>
             </div>
-
-          </div>
-        </div>
 
           </form>
 
@@ -120,7 +165,7 @@ Enter the reason for crediting this treatment cost (optional)
 
 {% block pageScripts %}
 <script>
-  const textarea = document.querySelector('#otherWithdrawReasonComments');
+  const textarea = document.querySelector('#reason-for-crediting-treatment');
   const countRemaining = document.getElementById('charactersRemaining');
   const staticMsg = document.querySelector('#char-count-screen-reader');
   const maxCharacters = 500;
@@ -128,9 +173,7 @@ Enter the reason for crediting this treatment cost (optional)
 
   function updateCharacterCount() {
     const textEntered = textarea.value;
-    const newLines = textEntered.match(/(\r\n|\n|\r)/g);
-    const addition = newLines?.length || 0;
-    const remainingCharacters = maxCharacters - textEntered.length + addition - (newLines?.length || 0);
+    const remainingCharacters = maxCharacters - textEntered.length;
 
     if (remainingCharacters >= 0) {
       countRemaining.textContent = `You have ${remainingCharacters} character${remainingCharacters === 1 ? '' : 's'} remaining`;
@@ -147,12 +190,10 @@ Enter the reason for crediting this treatment cost (optional)
 
   function updateScreenReaderMessage() {
     clearTimeout(timeoutId);
+
     timeoutId = setTimeout(() => {
-      const textEntered = textarea.value;
-      const newLines = textEntered.match(/(\r\n|\n|\r)/g);
-      const addition = newLines?.length || 0;
-      const remainingCharacters = maxCharacters - textEntered.length + addition - (newLines?.length || 0);
-      // TO DO ADD FIX FOR 1 CHARACTER
+      const remainingCharacters = maxCharacters - textarea.value.length;
+
       if (remainingCharacters < 0) {
         staticMsg.textContent = `You have ${Math.abs(remainingCharacters)} character${Math.abs(remainingCharacters) === 1 ? '' : 's'} too many`;
       } else {
@@ -166,7 +207,6 @@ Enter the reason for crediting this treatment cost (optional)
     updateScreenReaderMessage();
   });
 
-  // Update character count if textarea has a value on page load
   window.addEventListener('load', () => {
     updateCharacterCount();
     updateScreenReaderMessage();

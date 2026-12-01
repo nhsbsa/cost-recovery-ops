@@ -57,7 +57,7 @@ View claim resub
             
 
             
-            {% if data['creditNoteStatus'] == 'treatments-added-to-credit-note' %}
+            {% if showTreatmentsAddedNotification %}
             <div class="nhsuk-notification-banner nhsuk-notification-banner--success" role="alert" aria-labelledby="nhsuk-notification-banner-title" data-module="nhsuk-notification-banner">
               <div class="nhsuk-notification-banner__header">
                 <h2 class="nhsuk-notification-banner__title" id="nhsuk-notification-banner-title">
@@ -216,7 +216,8 @@ View claim resub
               </div>
             </details>
         
-            
+            {% set sentToMS = data['date-s085-sent-to-ms'] and data['s085-sent-to-ms-by'] %}
+
             <!-- TABLE START -->
             <table role="table" class="nhsuk-table-responsive" id="creditNotesTable">
               <thead class="nhsuk-table__head">
@@ -248,7 +249,7 @@ View claim resub
                   <td class="nhsuk-table__cell" data-label="Status">
                     {% if data.creditNoteStatus == 'credit-note-completed' %}
                       <strong class="nhsuk-tag nhsuk-tag--purple">Complete</strong>
-                    {% elif data.creditNoteStatus == 'credit-note-sent-to-ms' %}
+                    {% elif sentToMS %}
                       <strong class="nhsuk-tag nhsuk-tag--green">Sent to MS</strong>
                     {% elif data.creditNoteStatus == 'credit-note-sent-to-dh' %}
                       <strong class="nhsuk-tag nhsuk-tag--green">Sent to DH</strong>

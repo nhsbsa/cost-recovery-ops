@@ -1125,12 +1125,60 @@ router.post('/cancel-updating-ovms-details', function (req, res) {
 
 //////////////////////////////
 
+// Treatment records used by the Actual Cost Credit Note journey
+const treatmentRecords = [
+  {
+    treatmentId: '559015570',
+    invoiceId: '282839442',
+    firstName: 'Charlie',
+    lastName: 'Brooks',
+    entitlement: 'EHIC',
+    initialCost: 300.00
+  },
+  {
+    treatmentId: '559015572',
+    invoiceId: '228291723',
+    firstName: 'Joel',
+    lastName: 'Diaz',
+    entitlement: 'EHIC',
+    initialCost: 499.00
+  },
+  {
+    treatmentId: '559015577',
+    invoiceId: '219231700',
+    firstName: 'Elijah',
+    lastName: 'Hill',
+    entitlement: 'EHIC',
+    initialCost: 55.00
+  }
+];
+
 // Treatment IDs used in credit note notifications
 const creditNoteTreatmentIds = {
   Charlie: '559015570',
   Joel: '559015572',
   Elijah: '559015577'
 };
+
+// Calculate the number and original value of treatments added to the credit note
+function calculateCreditNoteSummary(data) {
+  const selectedTreatmentIds = data.selectedTreatments || [];
+
+  const selectedTreatments = treatmentRecords.filter(treatment =>
+    selectedTreatmentIds.includes(treatment.treatmentId)
+  );
+
+  const totalTreatmentCount = selectedTreatments.length;
+
+  const totalAddedAmount = selectedTreatments.reduce((total, treatment) => {
+    return total + Number(treatment.initialCost);
+  }, 0);
+
+  return {
+    totalTreatmentCount,
+    totalAddedAmount: totalAddedAmount.toFixed(2)
+  };
+}
 
 // Save a notification for an individual treatment status change
 function setTreatmentStatusNotification(req, treatmentName, status) {
@@ -1149,23 +1197,47 @@ function setTreatmentStatusNotification(req, treatmentName, status) {
 }
 
 // Add treatments to credit note
-router.post([/add-treatments-to-credit-note/], function(req, res) {
-  const selectedTreatments = req.body.selectedTreatments || []; // array of treatment IDs
+router.post([/add-treatments-to-credit-note/], function (req, res) {
+  const data = req.session.data;
+
+  // Get selected treatment IDs and ensure they are stored as an array
+  let selectedTreatments = req.body.selectedTreatments || [];
+
+  if (!Array.isArray(selectedTreatments)) {
+    selectedTreatments = [selectedTreatments];
+  }
+
+  // Only retain valid treatment IDs and remove duplicates
+  selectedTreatments = [...new Set(selectedTreatments)].filter(id =>
+    treatmentRecords.some(treatment => treatment.treatmentId === id)
+  );
 
   // Save selected treatment IDs to session
-  req.session.data.selectedTreatments = selectedTreatments;
+  data.selectedTreatments = selectedTreatments;
+
+  // Calculate the credit note summary immediately
+  const summary = calculateCreditNoteSummary(data);
+
+  data.totalTreatmentCount = summary.totalTreatmentCount;
+  data.totalAddedAmount = summary.totalAddedAmount;
 
   // Redirect to the confirmation/check screen
   res.redirect('/version-48/uk-claims/actual-costs/check-treatments-added-to-credit-note');
 });
 
 // Check treatments added to credit note
-router.post([/check-treatments-added-to-credit-note/], function(req, res) {
+router.post(['/check-treatments-added-to-credit-note/'], function(req, res) {
+
+  const data = req.session.data;
 
   // Confirm credit note created with treatments added
-  req.session.data['credit-note-created'] = 'yes';
+  data['credit-note-created'] = 'yes';
 
-  req.session.data.creditNoteStatus = 'treatments-added-to-credit-note';
+  // Set the credit note's status
+  data.creditNoteStatus = 'treatments-added-to-credit-note';
+
+  // Set a one-time success notification
+  data.creditNoteNotification = 'treatments-added-to-credit-note';
 
   res.redirect('/version-48/uk-claims/actual-costs/credit-notes');
 });
@@ -1173,6 +1245,14 @@ router.post([/check-treatments-added-to-credit-note/], function(req, res) {
 
 router.get([/credit-notes/], function(req, res) {
   const data = req.session.data;
+
+  // Show the treatments-added notification once, then clear it
+  const showTreatmentsAddedNotification =
+    data.creditNoteNotification === 'treatments-added-to-credit-note';
+
+  if (showTreatmentsAddedNotification) {
+    delete data.creditNoteNotification;
+}
 
   if (req.query['create-new-credit-note']) {
     data['create-new-credit-note'] = req.query['create-new-credit-note'];
@@ -1184,30 +1264,48 @@ router.get([/credit-notes/], function(req, res) {
   // Determine credit note status
   let desiredStatus = data.creditNoteStatus || '';
 
-  // --- Date checks ---
+  // --- Date check ---
   const msDateEntered = data['date-credit-note-sent-to-ms'];
 
-  if (msDateEntered) {
-    desiredStatus = 'credit-note-sent-to-ms';
-  }
+  // --- Name check ---
+  const msNameEntered = data['s085-sent-to-ms-by'];
 
-  // --- Final save ---
-  data.creditNoteStatus = desiredStatus;
+  // Determine credit note status
+  if (
+    data['date-s085-sent-to-ms'] &&
+    data['s085-sent-to-ms-by']
+  ) {
+    data.creditNoteStatus = 'credit-note-sent-to-ms';
+}
 
   res.render('version-48/uk-claims/actual-costs/credit-notes', {
     data,
-    creditNoteCreated
+    creditNoteCreated,
+    showTreatmentsAddedNotification
   });
 });
 
-// View the treatments included in the credit note
+// View the treatment details
 router.get([/credit-note-treatment/], function (req, res) {
 
-  req.session.data['credit-note-treatment'] =
-    req.query['credit-note-treatment'];
+  const data = req.session.data;
+
+  // Identify the selected treatment
+  data['credit-note-treatment'] = req.query['credit-note-treatment'];
+
+  // Initialise treatment statuses if they don't already exist
+  data.treatmentStatuses = data.treatmentStatuses || {};
+
+  // Set Elijah as contested when viewing the contestation scenario
+  if (
+    data['credit-note-treatment'] === 'Elijah' &&
+    req.query['treatment-contested'] === 'yes'
+  ) {
+    data.treatmentStatuses['Elijah'] = 'Contested';
+  }
 
   res.render('version-48/uk-claims/actual-costs/credit-note-treatment', {
-    data: req.session.data
+    data
   });
 
 });
@@ -1216,24 +1314,44 @@ router.get([/credit-note-treatment/], function (req, res) {
 // Do you want to partially credit the treatment cost?
 router.post([/partially-credit-treatment-cost/], function (req, res) {
   const data = req.session.data;
-  const treatmentName = data['credit-note-treatment'] || 'Charlie';
+  const treatmentName = data['credit-note-treatment'];
 
+  // Find the treatment being worked on
+  const treatment = treatmentRecords.find(
+    treatment => treatment.firstName === treatmentName
+  );
+
+  if (!treatment) {
+    return res.status(404).send('Treatment record not found');
+  }
+
+  // Create or retrieve the individual treatment details
   data.creditedTreatmentDetails = data.creditedTreatmentDetails || {};
   data.creditedTreatmentDetails[treatmentName] =
     data.creditedTreatmentDetails[treatmentName] || {};
 
   const treatmentDetails = data.creditedTreatmentDetails[treatmentName];
 
-  treatmentDetails['partially-credit-treatment-cost'] =
-    req.body['partially-credit-treatment-cost'];
+  const answer = req.body['partially-credit-treatment-cost'];
 
-  // Retain the selected value in the existing session field
-  data['partially-credit-treatment-cost'] =
-    req.body['partially-credit-treatment-cost'];
+  // Save the answer
+  treatmentDetails['partially-credit-treatment-cost'] = answer;
+  data['partially-credit-treatment-cost'] = answer;
 
-  if (treatmentDetails['partially-credit-treatment-cost'] === 'Yes') {
+  if (answer === 'Yes') {
+
+    // Continue to the partial credit journey
     res.redirect('/version-48/uk-claims/actual-costs/credit-full-treatment-period');
+
   } else {
+
+    // Automatically use the original cost of the selected treatment
+    const fullTreatmentCost = Number(treatment.initialCost).toFixed(2);
+
+    treatmentDetails['treatment-cost-to-credit'] = fullTreatmentCost;
+    data['treatment-cost-to-credit'] = fullTreatmentCost;
+
+    // Continue to the reason for crediting
     res.redirect('/version-48/uk-claims/actual-costs/reason-for-crediting-treatment');
   }
 });
@@ -1440,7 +1558,7 @@ router.post([/cya-credit-treatment-cost/], function (req, res) {
 
 
 // Treatments included in credit note
-router.get([/treatments-within-credit-note/], function (req, res) {
+router.get(['/treatments-within-credit-note/'], function (req, res) {
   const data = req.session.data;
   const notification = data.creditNoteNotification;
 
@@ -1448,7 +1566,8 @@ router.get([/treatments-within-credit-note/], function (req, res) {
 
   res.render('version-48/uk-claims/actual-costs/treatments-within-credit-note', {
     data,
-    notification
+    notification,
+    treatments: treatmentRecords
   });
 });
 
@@ -1480,4 +1599,151 @@ router.post([/generate-s085/], function (req, res) {
   res.redirect('/version-48/uk-claims/actual-costs/treatments-within-credit-note');
 
 });
+
+// View and edit credit note summary
+router.get([/credit-note-summary/], function (req, res) {
+  const data = req.session.data;
+
+  // Calculate the number and original value of treatments added
+  const summary = calculateCreditNoteSummary(data);
+
+  data.totalTreatmentCount = summary.totalTreatmentCount;
+  data.totalAddedAmount = summary.totalAddedAmount;
+
+  // Calculate the total amount credited so far
+  const creditedAmounts = data.creditedAmounts || {};
+
+  const totalCreditedAmount = Object.values(creditedAmounts).reduce(
+    (total, amount) => total + (Number(amount) || 0),
+    0
+  );
+
+  data.totalCreditedAmount = totalCreditedAmount.toFixed(2);
+
+  // Check whether at least one treatment has been credited
+  const treatmentStatuses = data.treatmentStatuses || {};
+
+  const hasCreditedTreatment = Object.values(treatmentStatuses)
+    .includes('Credited');
+    
+  // Default the summary to read-only when first opened
+  if (data['credit-note-summary-editing'] === undefined) {
+    data['credit-note-summary-editing'] = 'no';
+}
+  res.render('version-48/uk-claims/actual-costs/credit-note-summary', {
+    data,
+    totalTreatmentCount: data.totalTreatmentCount,
+    totalAddedAmount: data.totalAddedAmount,
+    totalCreditedAmount: data.totalCreditedAmount,
+    hasCreditedTreatment
+  });
+});
+
+// Edit and save credit note summary
+router.post([/credit-note-summary/], function (req, res) {
+  const data = req.session.data;
+
+  if (data.action === 'editCreditNoteSummary') {
+
+    // Enable the summary fields for editing
+    data['credit-note-summary-editing'] = 'yes';
+
+  } else if (data.action === 'saveCreditNoteSummary') {
+
+    // Combine the S085 sent date into DD/MM/YYYY format
+    const sentDay = data['date-s085-sent-to-ms-day'] || '';
+    const sentMonth = data['date-s085-sent-to-ms-month'] || '';
+    const sentYear = data['date-s085-sent-to-ms-year'] || '';
+
+    if (sentDay && sentMonth && sentYear) {
+      data['date-s085-sent-to-ms'] = `${sentDay}/${sentMonth}/${sentYear}`;
+    }
+
+    // Combine the S085 delivered date into DD/MM/YYYY format
+    const deliveredDay = data['date-s085-delivered-to-ms-day'] || '';
+    const deliveredMonth = data['date-s085-delivered-to-ms-month'] || '';
+    const deliveredYear = data['date-s085-delivered-to-ms-year'] || '';
+
+    if (deliveredDay && deliveredMonth && deliveredYear) {
+      data['date-s085-delivered-to-ms'] = `${deliveredDay}/${deliveredMonth}/${deliveredYear}`;
+    }
+
+    // Disable editing after saving
+    data['credit-note-summary-editing'] = 'no';
+
+  }
+
+  res.redirect('credit-note-summary');
+});
+
+
+// Add an S087 contestation //
+
+// Add new S087 contestation
+router.post([/add-s087-contestation/], function(req, res) {
+  // Date S087 contestation received
+  const s087ReceivedDay = req.body['date-s087-contestation-received-day'];
+  const s087ReceivedMonth = req.body['date-s087-contestation-received-month'];
+  const s087ReceivedYear = req.body['date-s087-contestation-received-year'];
+  const dateS087ContestationReceived = s087ReceivedDay && s087ReceivedMonth && s087ReceivedYear
+    ? `${s087ReceivedDay}/${s087ReceivedMonth}/${s087ReceivedYear}`
+    : '01/12/2026';
+  req.session.data['date-s087-contestation-received'] = dateS087ContestationReceived;
+
+  // Date on S087 contestation letter
+  const s087LetterDay = req.body['date-on-s087-contestation-letter-day'];
+  const s087LetterMonth = req.body['date-on-s087-contestation-letter-month'];
+  const s087LetterYear = req.body['date-on-s087-contestation-letter-year'];
+  const dateS087ContestationLetter = s087LetterDay && s087LetterMonth && s087LetterYear
+    ? `${s087LetterDay}/${s087LetterMonth}/${s087LetterYear}`
+    : '01/12/2026';
+  req.session.data['date-on-s087-contestation-letter'] = dateS087ContestationLetter;
+
+  // Store other form fields
+  req.session.data['s087-number-of-contested-treatments'] = req.body['number-of-contested-treatments'];
+  req.session.data['s087-value-contested'] = req.body['value-contested'];
+
+
+  // Redirect to next screen
+  res.redirect('/version-48/uk-claims/actual-costs/upload-s087');
+});
+
+// Upload the S087 XML file
+router.post([/upload-s087/], function(req, res) {
+
+  // Redirect to check the uploaded file is correct
+  res.redirect('/version-48/uk-claims/actual-costs/check-s087-upload');
+});
+
+// Check the uploaded file is correct
+router.post([/check-s087-upload/], function(req, res) {
+
+  // Redirect to Uploading screen
+  res.redirect('/version-48/uk-claims/actual-costs/pause-uploading-s087-treatments');
+});
+
+// Check the uploaded file is correct
+router.post([/pause-uploading-s087-treatments/], function(req, res) {
+
+  // Redirect to Uploading screen
+  res.redirect('/version-48/uk-claims/actual-costs/confirm-contested-treatments');
+});
+
+// Confirm contested treatments
+router.post([/confirm-contested-treatments/], function(req, res) {
+
+  // Conditional flag to add new S087 contestation
+  req.session.data['add-new-s087'] = 'yes';
+
+  // Redirect to the confirmation screen
+  res.redirect('/version-48/uk-claims/actual-costs/confirmation-s087-added');
+});
+
+// Review contested treatments
+router.post([/confirmation-s087-added/], function(req, res) {
+
+  // Redirect to the confirmation screen
+  res.redirect('/version-48/uk-claims/actual-costs/treatments-in-s087-contestation');
+});
+
 module.exports = router;
