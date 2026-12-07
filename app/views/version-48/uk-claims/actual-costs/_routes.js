@@ -1270,12 +1270,40 @@ router.get([/credit-notes/], function(req, res) {
   // --- Name check ---
   const msNameEntered = data['s085-sent-to-ms-by'];
 
-  // Determine credit note status
-  if (
-    data['date-s085-sent-to-ms'] &&
-    data['s085-sent-to-ms-by']
-  ) {
-    data.creditNoteStatus = 'credit-note-sent-to-ms';
+ // Determine credit note status
+if (data.creditNoteStatus !== 'credit-note-completed') {
+
+  if (data.creditNoteStatus !== 's087-received') {
+
+    // Check whether any treatments have been credited
+    const treatmentStatuses = data.treatmentStatuses || {};
+
+    const anyTreatmentCredited = Object.values(treatmentStatuses).some(
+      status => status === 'Credited'
+    );
+
+    // S085 sent to Member State
+    if (
+      data['date-s085-sent-to-ms'] &&
+      data['s085-sent-to-ms-by']
+    ) {
+      data.creditNoteStatus = 'credit-note-sent-to-ms';
+
+    // S085 created but not yet sent
+    } else if (data['s085-generated'] === 'Yes') {
+      data.creditNoteStatus = 'credit-note-ready-to-send';
+
+    // At least one treatment has been credited
+    } else if (anyTreatmentCredited) {
+      data.creditNoteStatus = 'credit-note-in-progress';
+
+    // No treatments credited yet
+    } else {
+      data.creditNoteStatus = '';
+    }
+
+  }
+
 }
 
   res.render('version-48/uk-claims/actual-costs/credit-notes', {
@@ -1287,27 +1315,17 @@ router.get([/credit-notes/], function(req, res) {
 
 // View the treatment details
 router.get([/credit-note-treatment/], function (req, res) {
-
   const data = req.session.data;
 
-  // Identify the selected treatment
   data['credit-note-treatment'] = req.query['credit-note-treatment'];
 
-  // Initialise treatment statuses if they don't already exist
+  // Set the contestation display flag
+  data['treatment-contested'] =
+    req.query['treatment-contested'] === 'yes' ? 'yes' : 'no';
+
   data.treatmentStatuses = data.treatmentStatuses || {};
 
-  // Set Elijah as contested when viewing the contestation scenario
-  if (
-    data['credit-note-treatment'] === 'Elijah' &&
-    req.query['treatment-contested'] === 'yes'
-  ) {
-    data.treatmentStatuses['Elijah'] = 'Contested';
-  }
-
-  res.render('version-48/uk-claims/actual-costs/credit-note-treatment', {
-    data
-  });
-
+  res.render('version-48/uk-claims/actual-costs/credit-note-treatment', { data });
 });
 
 
@@ -1679,6 +1697,70 @@ router.post([/credit-note-summary/], function (req, res) {
 
 // Add an S087 contestation //
 
+// S087 contestations
+router.get([/s087-contestations/], function (req, res) {
+  const data = req.session.data;
+
+  // Get treatments included in the S087
+  const contestedTreatments = data.s087ContestedTreatments || ['Elijah'];
+  const treatmentStatuses = data.s087TreatmentStatuses || {};
+
+  // Check whether any treatments have been accepted or rejected
+  const anyTreatmentDecided = contestedTreatments.some(treatment =>
+    treatmentStatuses[treatment] === 'Accepted' ||
+    treatmentStatuses[treatment] === 'Rejected'
+  );
+
+  // Calculate the S087 contestation status
+  if (
+    data['date-s088-sent-to-ms'] &&
+    data['s088-sent-to-ms-by']
+  ) {
+    data.s087WorkflowStatus = 'Complete';
+
+  } else if (data['s088-created'] === 'Yes') {
+    data.s087WorkflowStatus = 'Ready to send';
+
+  } else if (anyTreatmentDecided) {
+    data.s087WorkflowStatus = 'In progress';
+
+  } else {
+    data.s087WorkflowStatus = 'To review';
+  }
+
+  res.render('version-48/uk-claims/actual-costs/s087-contestations', {
+    data: data,
+    s087WorkflowStatus: data.s087WorkflowStatus
+  });
+});
+
+// Add a newS087 contestation - display S085 master details
+router.get(['/add-s087-contestation'], function(req, res) {
+  const data = req.session.data;
+
+  // Calculate total amount credited across all treatments
+  const creditedAmounts = data.creditedAmounts || {};
+
+  const totalCreditedAmount = Object.values(creditedAmounts).reduce(
+    (total, amount) => total + (Number(amount) || 0),
+    0
+  );
+
+  // Retrieve the date S085 was sent to the member state
+  const dateS085SentToMS = data['date-s085-sent-to-ms'] || 'Not entered';
+
+  // Calculate the number of treatments in the credit note
+  const summary = calculateCreditNoteSummary(data);
+  const totalTreatmentCount = summary.totalTreatmentCount;
+
+  res.render('version-48/uk-claims/actual-costs/add-s087-contestation', {
+    data,
+    totalCreditedAmount: totalCreditedAmount.toFixed(2),
+    dateS085SentToMS,
+    totalTreatmentCount
+  });
+});
+
 // Add new S087 contestation
 router.post([/add-s087-contestation/], function(req, res) {
   // Date S087 contestation received
@@ -1700,8 +1782,8 @@ router.post([/add-s087-contestation/], function(req, res) {
   req.session.data['date-on-s087-contestation-letter'] = dateS087ContestationLetter;
 
   // Store other form fields
-  req.session.data['s087-number-of-contested-treatments'] = req.body['number-of-contested-treatments'];
-  req.session.data['s087-value-contested'] = req.body['value-contested'];
+  req.session.data['s087-number-of-contested-treatments'] = req.body['s087-number-of-contested-treatments'];
+  req.session.data['s087-value-contested'] = req.body['s087-value-contested'];
 
 
   // Redirect to next screen
@@ -1731,11 +1813,23 @@ router.post([/pause-uploading-s087-treatments/], function(req, res) {
 
 // Confirm contested treatments
 router.post([/confirm-contested-treatments/], function(req, res) {
+  const data = req.session.data;
 
-  // Conditional flag to add new S087 contestation
-  req.session.data['add-new-s087'] = 'yes';
+  data['add-new-s087'] = 'yes';
 
-  // Redirect to the confirmation screen
+  // Record the treatments included in this S087
+  data.s087ContestedTreatments = ['Elijah'];
+
+  data.contestedAmounts = data.contestedAmounts || {};
+  data.contestedAmounts['Elijah'] = 25.00;
+
+  // Set Elijah's initial S087 contestation status
+  data.s087TreatmentStatuses = data.s087TreatmentStatuses || {};
+  data.s087TreatmentStatuses['Elijah'] = 'Contested';
+
+  data['treatment-contested'] = 'yes';
+  data.creditNoteStatus = 's087-received';
+
   res.redirect('/version-48/uk-claims/actual-costs/confirmation-s087-added');
 });
 
@@ -1746,4 +1840,230 @@ router.post([/confirmation-s087-added/], function(req, res) {
   res.redirect('/version-48/uk-claims/actual-costs/treatments-in-s087-contestation');
 });
 
+// View treatments in S087 contestation
+router.get([/treatments-in-s087-contestation/], function (req, res) {
+  const data = req.session.data;
+
+  data['credit-note-treatment'] =
+    req.query['credit-note-treatment'] || 'Elijah';
+
+  // Update the treatment's S087 status when the contestation is accepted
+  if (req.query['treatment-accepted'] === 'yes') {
+    data.s087TreatmentStatuses = data.s087TreatmentStatuses || {};
+    data.s087TreatmentStatuses[data['credit-note-treatment']] = 'Accepted';
+  }
+
+  const contestedTreatments = data.s087ContestedTreatments || ['Elijah'];
+  const treatmentStatuses = data.s087TreatmentStatuses || {};
+
+  const anyTreatmentDecided = contestedTreatments.some(treatment =>
+    treatmentStatuses[treatment] === 'Accepted' ||
+    treatmentStatuses[treatment] === 'Rejected'
+  );
+
+  // Calculate the overall S087 workflow status
+  if (data['s088-date-sent-to-ms'] && data['s088-sent-to-ms-by']) {
+  data.s087WorkflowStatus = 'Complete';
+  } else if (data['s088-created'] === 'Yes') {
+    data.s087WorkflowStatus = 'Ready to send';
+  } else if (anyTreatmentDecided) {
+    data.s087WorkflowStatus = 'In progress';
+  } else {
+    data.s087WorkflowStatus = 'To review';
+  }
+
+  res.render('version-48/uk-claims/actual-costs/treatments-in-s087-contestation', {
+    data: data,
+    s087WorkflowStatus: data.s087WorkflowStatus
+  });
+});
+
+
+// Enter the reason for rejecting the member state's contestation
+router.post([/reason-for-rejecting-contestation/], function (req, res) {
+  const data = req.session.data;
+  const treatmentName = data['credit-note-treatment'] || 'Elijah';
+
+  data.creditedTreatmentDetails = data.creditedTreatmentDetails || {};
+  data.creditedTreatmentDetails[treatmentName] =
+    data.creditedTreatmentDetails[treatmentName] || {};
+
+  const rejectionReason = req.body['reason-for-rejecting-contestation'];
+
+  if (rejectionReason !== undefined) {
+    data.creditedTreatmentDetails[treatmentName]['reason-for-rejecting-contestation'] = rejectionReason;
+    data['reason-for-rejecting-contestation'] = rejectionReason;
+  }
+
+  res.redirect('/version-48/uk-claims/actual-costs/cya-reject-contestation');
+});
+
+// Pull through the input data onto the CYA screen
+router.get([/cya-reject-contestation/], function (req, res) {
+  const data = req.session.data;
+  const treatmentName = data['credit-note-treatment'] || 'Elijah';
+
+  data.creditedTreatmentDetails = data.creditedTreatmentDetails || {};
+  data.creditedTreatmentDetails[treatmentName] =
+    data.creditedTreatmentDetails[treatmentName] || {};
+
+  res.render('version-48/uk-claims/actual-costs/cya-reject-contestation', {
+    data: data
+  });
+});
+
+// Confirm rejection of the member state's contestation
+router.post([/cya-reject-contestation/], function (req, res) {
+  const data = req.session.data;
+  const treatmentName = data['credit-note-treatment'] || 'Elijah';
+
+  // Ensure treatment details exist
+  data.creditedTreatmentDetails = data.creditedTreatmentDetails || {};
+  data.creditedTreatmentDetails[treatmentName] =
+    data.creditedTreatmentDetails[treatmentName] || {};
+
+  // Save the rejection reason against the treatment
+  data.creditedTreatmentDetails[treatmentName]['reason-for-rejecting-contestation'] =
+    data['reason-for-rejecting-contestation'];
+
+  // Update the S087 contestation status
+  data.s087TreatmentStatuses = data.s087TreatmentStatuses || {};
+  data.s087TreatmentStatuses[treatmentName] = 'Rejected';
+
+  // Redirect back to the S087 contestation treatments screen
+  res.redirect('/version-48/uk-claims/actual-costs/treatments-in-s087-contestation');
+});
+
+
+// Confirm treatments and create S088
+router.post([/confirm-treatments-for-s088/], function (req, res) {
+  const data = req.session.data;
+
+  // Mark the S088 as created
+  data['s088-created'] = 'Yes';
+
+  // Redirect to the S088 master screen
+  res.redirect('/version-48/uk-claims/actual-costs/s088-master');
+});
+
+// View the S088 Master reply on contestation
+router.get([/s088-master/], function (req, res) {
+  const data = req.session.data;
+
+  // Set up the existing session data
+  const contestedTreatments = data.s087ContestedTreatments || [];
+  const s087TreatmentStatuses = data.s087TreatmentStatuses || {};
+  const contestedAmounts = data.contestedAmounts || {};
+  const creditedAmounts = data.creditedAmounts || {};
+
+  // Calculate the number of replies to contested treatments
+  const treatmentsWithReplies = contestedTreatments.filter(treatment =>
+    s087TreatmentStatuses[treatment] === 'Accepted' ||
+    s087TreatmentStatuses[treatment] === 'Rejected'
+  );
+
+  const totalReplies = treatmentsWithReplies.length;
+
+  // Calculate the total cost of accepted contested treatments
+  const acceptedAmount = contestedTreatments.reduce((total, treatment) => {
+    if (s087TreatmentStatuses[treatment] === 'Accepted') {
+      return total + (Number(contestedAmounts[treatment]) || 0);
+    }
+
+    return total;
+  }, 0);
+
+  // Calculate the number and original value of treatments in the credit note
+  const summary = calculateCreditNoteSummary(data);
+
+  const totalTreatmentCount = summary.totalTreatmentCount;
+
+  // Calculate the total amount credited in the credit note
+  const totalCreditedAmount = Object.values(creditedAmounts).reduce(
+    (total, amount) => total + (Number(amount) || 0),
+    0
+  );
+
+  // Store the calculated values in session data
+  data.totalReplies = totalReplies;
+  data.acceptedAmount = acceptedAmount.toFixed(2);
+  data.totalTreatmentCount = totalTreatmentCount;
+  data.totalCreditedAmount = totalCreditedAmount.toFixed(2);
+
+  // Show the S088 created notification once
+  const showS088CreatedNotification =
+    data['s088-created'] === 'Yes' &&
+    data['show-s088-created-notification'] === 'yes';
+
+  if (showS088CreatedNotification) {
+    data['show-s088-created-notification'] = 'no';
+  }
+
+  // Default the master screen to read-only
+  if (data['s088-master-editing'] !== 'yes') {
+    data['s088-master-editing'] = 'no';
+  }
+
+  res.render('version-48/uk-claims/actual-costs/s088-master', {
+    data,
+    totalReplies,
+    acceptedAmount: Number(data.acceptedAmount),
+    totalTreatmentCount,
+    totalCreditedAmount: data.totalCreditedAmount,
+    showS088CreatedNotification
+  });
+});
+
+// Edit and save the S088 master
+router.post([/s088-master/], function (req, res) {
+  const data = req.session.data;
+
+  if (req.body.action === 'editS088Master') {
+
+    // Enable editing
+    data['s088-master-editing'] = 'yes';
+
+  } else if (req.body.action === 'saveS088Master') {
+
+  // Save date S088 was sent to Member State
+  const sentDay = req.body['date-s088-sent-to-ms-day'];
+  const sentMonth = req.body['date-s088-sent-to-ms-month'];
+  const sentYear = req.body['date-s088-sent-to-ms-year'];
+
+  if (sentDay && sentMonth && sentYear) {
+    data['date-s088-sent-to-ms'] = `${sentDay}/${sentMonth}/${sentYear}`;
+  } else {
+    data['date-s088-sent-to-ms'] = '';
+  }
+
+  // Save who sent the S088
+  data['s088-sent-to-ms-by'] = req.body['s088-sent-to-ms-by'];
+
+  // Save date S088 was delivered to Member State
+  const deliveredDay = req.body['date-s088-delivered-to-ms-day'];
+  const deliveredMonth = req.body['date-s088-delivered-to-ms-month'];
+  const deliveredYear = req.body['date-s088-delivered-to-ms-year'];
+
+  if (deliveredDay && deliveredMonth && deliveredYear) {
+    data['date-s088-delivered-to-ms'] =
+      `${deliveredDay}/${deliveredMonth}/${deliveredYear}`;
+  } else {
+    data['date-s088-delivered-to-ms'] = '';
+  }
+
+  // Update S087 contestation status
+  if (data['date-s088-sent-to-ms'] && data['s088-sent-to-ms-by']) {
+    data.s087WorkflowStatus = 'Complete';
+  } else if (data['s088-created'] === 'Yes') {
+    data.s087WorkflowStatus = 'Ready to send';
+  } else {
+    data.s087WorkflowStatus = 'In progress';
+  }
+
+  // Disable editing after saving
+  data['s088-master-editing'] = 'no';
+}
+
+  res.redirect('/version-48/uk-claims/actual-costs/s088-master');
+});
 module.exports = router;

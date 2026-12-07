@@ -181,16 +181,16 @@ View claim resub
                   </div>
 
                   <div class="nhsuk-checkboxes__item">
-                    <input class="nhsuk-checkboxes__input" id="sent-to-dh" name="credit-note-status" type="checkbox">
-                    <label class="nhsuk-label nhsuk-checkboxes__label" for="sent-to-dh">
-                      Sent to DH
+                    <input class="nhsuk-checkboxes__input" id="sent-to-ms" name="credit-note-status" type="checkbox">
+                    <label class="nhsuk-label nhsuk-checkboxes__label" for="sent-to-ms">
+                      Sent to MS
                     </label>
                   </div>
 
                   <div class="nhsuk-checkboxes__item">
-                    <input class="nhsuk-checkboxes__input" id="sent-to-ms" name="credit-note-status" type="checkbox">
-                    <label class="nhsuk-label nhsuk-checkboxes__label" for="sent-to-ms">
-                      Sent to MS
+                    <input class="nhsuk-checkboxes__input" id="s087-received" name="credit-note-status" type="checkbox">
+                    <label class="nhsuk-label nhsuk-checkboxes__label" for="s087-received">
+                      S087 received
                     </label>
                   </div>
         
@@ -234,10 +234,10 @@ View claim resub
                 <tr class="nhsuk-table__row">
                   <td class="nhsuk-table__cell" data-label="Credit ID">8191113</td>
                   <td class="nhsuk-table__cell" data-label="Assigned to">
-                    {% if data.creditNoteStatus == 'treatments-added-to-credit-note' or data.creditNoteStatus == 'credit-note-sent-to-ms' or data.creditNoteStatus == 'credit-note-sent-to-dh' or data.creditNoteStatus == 'credit-note-completed' %}
-                      joe.bloggs@nhsbsa.nhs.uk
+                    {% if data['assigned-to-another-co'] == 'yes' %}
+                      nina.evans@nhsbsa.nhs.uk
                     {% else %}
-                      -
+                      joe.bloggs@nhsbsa.nhs.uk
                     {% endif %}
                   </td>
 
@@ -249,10 +249,14 @@ View claim resub
                   <td class="nhsuk-table__cell" data-label="Status">
                     {% if data.creditNoteStatus == 'credit-note-completed' %}
                       <strong class="nhsuk-tag nhsuk-tag--purple">Complete</strong>
-                    {% elif sentToMS %}
+                    {% elif data.creditNoteStatus == 's087-received' %}
+                      <strong class="nhsuk-tag nhsuk-tag--purple">S087 received</strong>
+                    {% elif data.creditNoteStatus == 'credit-note-sent-to-ms' or sentToMS %}
                       <strong class="nhsuk-tag nhsuk-tag--green">Sent to MS</strong>
-                    {% elif data.creditNoteStatus == 'credit-note-sent-to-dh' %}
-                      <strong class="nhsuk-tag nhsuk-tag--green">Sent to DH</strong>
+                    {% elif data.creditNoteStatus == 'credit-note-ready-to-send' %}
+                      <strong class="nhsuk-tag nhsuk-tag--blue">Ready to send</strong>
+                    {% elif data.creditNoteStatus == 'credit-note-in-progress' %}
+                      <strong class="nhsuk-tag nhsuk-tag--yellow">In progress</strong>
                     {% else %}
                       <strong class="nhsuk-tag nhsuk-tag--grey">To review</strong>
                     {% endif %}

@@ -1,0 +1,175 @@
+
+{% extends 'layout-sidebar.html' %}
+
+{% block pageTitle %}
+Why are you rejecting this contestation?
+{% endblock %}
+
+{% block beforeContent %}
+{% endblock %}
+
+{% block content %}
+
+{# Identify the selected treatment - defaults to Elijah #}
+{% set treatment = data['credit-note-treatment'] or 'Elijah' %}
+{% set treatmentDetails = (data.creditedTreatmentDetails or {})[treatment] or {} %}
+
+{# Set the original treatment information #}
+{% if treatment == 'Charlie' %}
+
+  {% set contestationReason = 'The claim has been contested [03]' %}
+  {% set contestedCost = '30.00' %}
+
+{% elif treatment == 'Joel' %}
+
+  {% set contestationReason = 'The claim has been contested [03]' %}
+  {% set contestedCost = '199.00' %}
+
+{% else %}
+
+  {% set contestationReason = 'The claim has been contested [03]' %}
+  {% set contestedCost = '25.00' %}
+
+{% endif %}
+
+<div class="nhsBSA-sidebar-container">
+  <div class="nhsBSA-sidebar-wrapper">
+    <div class="nhsBSA-sidebar-content">
+      <div class="nhsuk-width-container-fluid">
+        <div class="nhsuk-main-wrapper" id="maincontent">
+
+          {{ backLink({
+            "href": "javascript:history.go(-1)",
+            "text": "Go back",
+            "classes": "nhsuk-u-margin-bottom-4"
+          }) }}
+
+          <form action="reason-for-rejecting-contestation" method="post">
+
+            <div class="nhsuk-grid-row">
+              <div class="nhsuk-grid-column-two-thirds">
+
+                <div class="nhsuk-form-group">
+
+                  <fieldset class="nhsuk-fieldset" aria-describedby="withdraw-hint">
+
+                    <legend class="nhsuk-fieldset__legend nhsuk-fieldset__legend--xl">
+                      <h1 class="nhsuk-fieldset__heading">
+                        Why are you rejecting this contestation?
+                      </h1>
+                    </legend>
+
+                    <details class="nhsuk-details" style="margin-top: 20px; margin-bottom: 40px;">
+                      <summary class="nhsuk-details__summary">
+                        <span class="nhsuk-details__summary-text">
+                          View contestation details
+                        </span>
+                      </summary>
+
+                      <div class="nhsuk-details__text">
+                        <dl class="nhsuk-summary-list">
+
+                          <div class="nhsuk-summary-list__row">
+                            <dt class="nhsuk-summary-list__key">
+                             Reason for contestation
+                            </dt>
+                            <dd class="nhsuk-summary-list__value">
+                            The claim has been contested [03]
+                            </dd>
+                          </div>
+
+                          <div class="nhsuk-summary-list__row">
+                            <dt class="nhsuk-summary-list__key">
+                              Contested treatment cost (£)
+                            </dt>
+                            <dd class="nhsuk-summary-list__value">
+                              25.00
+                            </dd>
+                          </div>
+                        </dl>
+                      </div>
+                    </details>
+
+                    <div class="nhsuk-form-group" style="margin-bottom: 40px;">
+                      <div class="nhsuk-hint" id="reason-for-rejecting-contestation-hint">
+                        Enter the reason for rejecting the member state's contestation of this treatment
+                      </div>
+
+                      <textarea class="nhsuk-textarea" id="reason-for-rejecting-contestation" rows="7" name="reason-for-rejecting-contestation" maxlength="500">{{ treatmentDetails['reason-for-rejecting-contestation'] or '' }}</textarea>
+                      <p id="charactersRemaining" class="nhsuk-hint" style="margin-top: -20px;" aria-hidden="true">500 characters remaining</p>
+                      <p id="char-count-screen-reader" class="nhsuk-u-visually-hidden" aria-live="polite">You can enter up to 500 characters</p>
+                    </div>
+
+                  </fieldset>
+
+                  <button class="nhsuk-button nhsuk-button--primary" type="submit" id="continue-button">
+                    Continue
+                  </button>
+
+                  <p><a href="credit-note-treatment">Cancel</a></p>
+
+                </div>
+
+              </div>
+            </div>
+
+          </form>
+
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block pageScripts %}
+<script>
+  const textarea = document.querySelector('#reason-for-rejecting-contestation');
+  const countRemaining = document.getElementById('charactersRemaining');
+  const staticMsg = document.querySelector('#char-count-screen-reader');
+  const maxCharacters = 500;
+  let timeoutId;
+
+  function updateCharacterCount() {
+    const textEntered = textarea.value;
+    const remainingCharacters = maxCharacters - textEntered.length;
+
+    if (remainingCharacters >= 0) {
+      countRemaining.textContent = `You have ${remainingCharacters} character${remainingCharacters === 1 ? '' : 's'} remaining`;
+      countRemaining.classList.remove('nhsbsa-count-error-message');
+      countRemaining.classList.add('nhsuk-hint');
+      textarea.classList.remove('nhsuk-textarea--error');
+    } else {
+      countRemaining.textContent = `You have ${Math.abs(remainingCharacters)} character${Math.abs(remainingCharacters) === 1 ? '' : 's'} too many`;
+      countRemaining.classList.add('nhsbsa-count-error-message');
+      countRemaining.classList.remove('nhsuk-hint');
+      textarea.classList.add('nhsuk-textarea--error');
+    }
+  }
+
+  function updateScreenReaderMessage() {
+    clearTimeout(timeoutId);
+
+    timeoutId = setTimeout(() => {
+      const remainingCharacters = maxCharacters - textarea.value.length;
+
+      if (remainingCharacters < 0) {
+        staticMsg.textContent = `You have ${Math.abs(remainingCharacters)} character${Math.abs(remainingCharacters) === 1 ? '' : 's'} too many`;
+      } else {
+        staticMsg.textContent = `You have ${remainingCharacters} character${remainingCharacters === 1 ? '' : 's'} remaining`;
+      }
+    }, 1000);
+  }
+
+  textarea.addEventListener('input', () => {
+    updateCharacterCount();
+    updateScreenReaderMessage();
+  });
+
+  window.addEventListener('load', () => {
+    updateCharacterCount();
+    updateScreenReaderMessage();
+  });
+</script>
+{% endblock %}

@@ -236,10 +236,10 @@ View claim resub
                 <tr class="nhsuk-table__row">
                   <td class="nhsuk-table__cell" data-label="Credit ID">8191113</td>
                   <td class="nhsuk-table__cell" data-label="Assigned to">
-                    {% if data.creditNoteStatus == 'treatments-added-to-credit-note' or data.creditNoteStatus == 'credit-note-sent-to-ms' or data.creditNoteStatus == 'credit-note-sent-to-dh' or data.creditNoteStatus == 'credit-note-completed' %}
-                      joe.bloggs@nhsbsa.nhs.uk
+                    {% if data['assigned-to-another-co'] == 'yes' %}
+                      nina.evans@nhbsa.nhs.uk
                     {% else %}
-                      -
+                      joe.bloggs@nhsbsa.nhs.uk
                     {% endif %}
                   </td>
 
@@ -248,28 +248,24 @@ View claim resub
                   </td>
 
 
-                  <td class="nhsuk-table__cell" data-label="Status">
-                    {% if data.creditNoteStatus == 'credit-note-completed' %}
+                   <td class="nhsuk-table__cell" data-label="Status">
+                    {% if s087WorkflowStatus == 'Complete' %}
                       <strong class="nhsuk-tag nhsuk-tag--purple">Complete</strong>
-                    {% elif sentToMS %}
+                    {% elif s087WorkflowStatus == 'S087 received' %}
+                      <strong class="nhsuk-tag nhsuk-tag--purple">S087 received</strong>
+                    {% elif s087WorkflowStatus == 'Sent to MS' %}
                       <strong class="nhsuk-tag nhsuk-tag--green">Sent to MS</strong>
-                    {% elif data.creditNoteStatus == 'credit-note-sent-to-dh' %}
-                      <strong class="nhsuk-tag nhsuk-tag--green">Sent to DH</strong>
+                    {% elif s087WorkflowStatus == 'Ready to send' %}
+                      <strong class="nhsuk-tag nhsuk-tag--blue">Ready to send</strong>
+                    {% elif s087WorkflowStatus == 'In progress' %}
+                      <strong class="nhsuk-tag nhsuk-tag--yellow">In progress</strong>
                     {% else %}
                       <strong class="nhsuk-tag nhsuk-tag--grey">To review</strong>
                     {% endif %}
                   </td>
 
                   <td class="nhsuk-table__cell" data-label="Action">
-                    {% if data.creditNoteStatus == 'credit-note-completed' %}
-                      <a href="treatments-within-credit-note">View treatments</a>
-                    {% elif data.creditNoteStatus == 'credit-note-sent-to-ms' %}
-                      <a href="treatments-within-credit-note">View treatments</a>
-                    {% elif data.creditNoteStatus == 'credit-note-sent-to-dh' %}
-                      <a href="treatments-within-credit-note">View treatments</a>
-                    {% else %}
-                      <a href="treatments-within-credit-note">View treatments</a>
-                    {% endif %}
+                    <a href="treatments-in-s087-contestation">View treatments</a>
                   </td>
                 </tr>
               </tbody>

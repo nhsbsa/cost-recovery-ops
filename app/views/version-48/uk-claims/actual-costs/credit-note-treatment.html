@@ -20,9 +20,21 @@ Credit note treatment details
           <li class="nhsuk-breadcrumb__list-item">
             <a class="nhsuk-breadcrumb__link" href="credit-notes">View Claim ID (Credit notes)</a>
           </li>
-          <li class="nhsuk-breadcrumb__list-item">
-            <a class="nhsuk-breadcrumb__link" href="treatments-within-credit-note">View Credit Note ID (Treatments included)</a>
-          </li>
+
+          {% if data['treatment-contested'] == 'yes' %}
+            <li class="nhsuk-breadcrumb__list-item">
+              <a class="nhsuk-breadcrumb__link" href="treatments-in-s087-contestation">
+                View Contestation ID (Treatments included)
+              </a>
+            </li>
+          {% else %}
+            <li class="nhsuk-breadcrumb__list-item">
+              <a class="nhsuk-breadcrumb__link" href="treatments-within-credit-note">
+                View Credit Note ID (Treatments included)
+              </a>
+            </li>
+          {% endif %}
+
           <li class="nhsuk-breadcrumb__list-item">
             View details (Treatment details)
           </li>
@@ -30,21 +42,40 @@ Credit note treatment details
       </div>
     </div>
 
-    <a class="nhsuk-back-link" href="treatments-within-credit-note">
-      <span class="nhsuk-u-visually-hidden">Back to </span>
-      View Credit note ID (Treatments included)
-    </a>
+    {% if data['treatment-contested'] == 'yes' %}
+      <a class="nhsuk-back-link" href="treatments-in-s087-contestation">
+        <span class="nhsuk-u-visually-hidden">Back to </span>
+        View Contestation ID (Treatments included)
+      </a>
+    {% else %}
+      <a class="nhsuk-back-link" href="treatments-within-credit-note">
+        <span class="nhsuk-u-visually-hidden">Back to </span>
+        View Credit Note ID (Treatments included)
+      </a>
+    {% endif %}
+
   </div>
 </nav>
 {% endblock %}
+
 
 {% block content %}
 
 {# Identify the selected treatment #}
 {% set treatment = data['credit-note-treatment'] or 'Charlie' %}
 
-{# Retrieve treatment-specific status and credit details #}
-{% set status = (data.treatmentStatuses or {})[treatment] %}
+{# Retrieve treatment-specific statuses #}
+{% set creditStatus = (data.treatmentStatuses or {})[treatment] %}
+{% set s087Status = (data.s087TreatmentStatuses or {})[treatment] %}
+
+{# Determine which status to display #}
+{% if data['treatment-contested'] == 'yes' %}
+  {% set status = s087Status %}
+{% else %}
+  {% set status = creditStatus %}
+{% endif %}
+
+{# Retrieve treatment-specific credit details #}
 {% set treatmentDetails = (data.creditedTreatmentDetails or {})[treatment] or {} %}
 
 {# Set the treatment-specific information #}
@@ -172,7 +203,7 @@ Credit note treatment details
             </div>
 
             <div class="nhsuk-grid-column-one-half" style="text-align: right;">
-              {% if not status %}
+              {% if data['treatment-contested'] != 'yes' and not creditStatus %}
                 <div class="nhsuk-button-group" style="display: inline-flex;">
                   <a href="partially-credit-treatment-cost" class="nhsuk-button nhsuk-button--secondary">
                     Enter credit amount
@@ -263,7 +294,15 @@ Credit note treatment details
                           Treatment status
                         </dt>
                         <dd class="nhsuk-summary-list__value">
-                          {{ status }}
+                          {% if status == 'Accepted' %}
+                            Accepted
+                          {% elif status == 'Rejected' %}
+                            Rejected
+                          {% elif status == 'Contested' %}
+                            Contested
+                          {% else %}
+                            {{ status }}
+                          {% endif %}
                         </dd>
                       </div>
                     {% endif %}
@@ -340,61 +379,60 @@ Credit note treatment details
               </div>
             </div>
 
-                    {% if data['treatment-contested'] == 'yes' and status == 'Contested' %}
-                    <div class="nhsuk-grid-column-one-half">
-                      <div class="nhsuk-card">
-                        <div class="nhsuk-card__content">
+            {% if data['treatment-contested'] == 'yes' %}
+              <div class="nhsuk-grid-column-one-half">
+                <div class="nhsuk-card">
+                  <div class="nhsuk-card__content">
 
-                          <h2 class="nhsuk-heading-m">Contestation details</h2>
+                    <h2 class="nhsuk-heading-m">Contestation details</h2>
 
-                          <dl class="nhsuk-summary-list">
+                    <dl class="nhsuk-summary-list">
 
-                            <div class="nhsuk-summary-list__row">
-                              <dt class="nhsuk-summary-list__key">
-                                Reason for contestation
-                              </dt>
-                              <dd class="nhsuk-summary-list__value">
-                                {{ reasonForContestation }}
-                              </dd>
-                            </div>
-
-                            <div class="nhsuk-summary-list__row">
-                              <dt class="nhsuk-summary-list__key">
-                                Credited cost (£)
-                              </dt>
-                              <dd class="nhsuk-summary-list__value">
-                                {{ creditedCost }}
-                              </dd>
-                            </div>
-
-                            <div class="nhsuk-summary-list__row">
-                              <dt class="nhsuk-summary-list__key">
-                                Contested cost (£)
-                              </dt>
-                              <dd class="nhsuk-summary-list__value">
-                                {{ contestedCost }}
-                              </dd>
-                            </div>
-
-                          </dl>
-
-
-                          <div class="button-container">
-                            <a class="nhsuk-button nhsuk-button--secondary" type="submit" id="acceptContestationButton" name="action" value="accept-contestation" style="margin-right:20px;">Accept contestation</a>
-                            <a class="nhsuk-button nhsuk-button--secondary" type="submit" id="rejectContestationButton" name="action" value="reject-contestation">Reject contestation</a>
-                          </div>
-
-                        </div>
+                      <div class="nhsuk-summary-list__row">
+                        <dt class="nhsuk-summary-list__key">
+                          Reason for contestation
+                        </dt>
+                        <dd class="nhsuk-summary-list__value">
+                          {{ reasonForContestation }}
+                        </dd>
                       </div>
-                    </div>
-                  {% endif %}
 
-                  
+                      <div class="nhsuk-summary-list__row">
+                        <dt class="nhsuk-summary-list__key">
+                          Contested cost (£)
+                        </dt>
+                        <dd class="nhsuk-summary-list__value">
+                          {{ contestedCost }}
+                        </dd>
+                      </div>
+
+                    </dl>
+
+                    {% if s087Status == 'Rejected' %}
+                    <dl class="nhsuk-summary-list">
+                      <div class="nhsuk-summary-list__row">
+                        <dt class="nhsuk-summary-list__key">
+                          Reason for rejecting member state's contestation
+                        </dt>
+                        <dd class="nhsuk-summary-list__value">
+                          {{ (data.creditedTreatmentDetails or {})[treatment]['reason-for-rejecting-contestation'] }}
+                        </dd>
+                      </div>
+                    </dl>
+                    {% endif %}
+
+                    {% if data['s088-created'] != 'Yes' %}
+                      <div class="button-container">
+                        <a href="treatments-in-s087-contestation?credit-note-treatment={{ treatment }}&treatment-accepted=yes" class="nhsuk-button nhsuk-button--secondary" id="acceptContestationButton" style="margin-right:20px;">Accept contestation</a>
+
+                        <a href="reason-for-rejecting-contestation?credit-note-treatment={{ treatment }}" class="nhsuk-button nhsuk-button--secondary" id="rejectContestationButton">Reject contestation</a>
+                      </div>
+                    {% endif %}
+
+                  </div>
+                </div>
               </div>
-            </div>
-
-
-          </div>
+            {% endif %}
 
         </div>
       </div>

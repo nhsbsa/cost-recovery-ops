@@ -1,0 +1,133 @@
+
+{% extends 'layout-sidebar.html' %}
+
+{% block pageTitle %}
+Review treatments within S087
+{% endblock %}
+
+{% block content %}
+
+{# Retrieve the S087 status for Elijah #}
+{% set treatmentStatus = (data.s087TreatmentStatuses or {})['Elijah'] or 'Not reviewed' %}
+
+{# Treatment details #}
+{% set treatmentId = '559015577' %}
+{% set firstName = 'Elijah' %}
+{% set lastName = 'Hill' %}
+{% set entitlement = 'EHIC' %}
+{% set creditedCost = 55.00 %}
+{% set contestedCost = 25.00 %}
+
+{# Calculate the accepted amount and remaining cost #}
+{% if treatmentStatus == 'Accepted' %}
+  {% set acceptedAmount = contestedCost %}
+{% else %}
+  {% set acceptedAmount = 0 %}
+{% endif %}
+
+{% set remainingCost = creditedCost - acceptedAmount %}
+
+<div class="nhsBSA-sidebar-container">
+  <div class="nhsBSA-sidebar-wrapper">
+    <div class="nhsBSA-sidebar-content">
+      <div class="nhsuk-width-container-fluid">
+        <div class="nhsuk-main-wrapper" id="maincontent">
+
+          {{ backLink({
+            "href": "javascript:history.go(-1)",
+            "text": "Go back",
+            "classes": "nhsuk-u-margin-bottom-4"
+          }) }}
+
+          <form action="confirm-treatments-for-s088" method="post">
+
+            <div class="nhsuk-grid-row">
+              <div class="nhsuk-grid-column-two-thirds">
+                <h1 class="nhsuk-heading-xl">
+                  Confirm that you agree with the status of these contested treatments before creating the S088 reply
+                </h1>
+              </div>
+
+              <div class="nhsuk-grid-column-one-third" style="display: flex; justify-content: flex-end;">
+                <button class="nhsuk-button nhsuk-button--primary" type="submit" id="confirm-button">
+                  Confirm and create S088
+                </button>
+              </div>
+            </div>
+
+            <div class="nhsuk-grid-row">
+              <div class="nhsuk-grid-column-two-thirds">
+                <p id="invoices-summary">
+                  <strong>
+                    Contested treatments: 1<br>
+                    Total contested cost: £{{ contestedCost.toFixed(2) }}<br>
+                    Accepted amount: £{{ acceptedAmount.toFixed(2) }}<br>
+                    Remaining cost to be credited: £{{ remainingCost.toFixed(2) }}
+                  </strong>
+                </p>
+              </div>
+            </div>
+
+            <div class="nhsuk-form-group" id="contestedTreatments-section">
+              <table role="table" id="contestedTreatmentsTable" class="nhsuk-table-responsive">
+
+                <thead role="rowgroup" class="nhsuk-table__head">
+                  <tr role="row">
+                    <th scope="col">Treatment ID</th>
+                    <th scope="col">First names</th>
+                    <th scope="col">Last name</th>
+                    <th scope="col">Entitlement</th>
+                    <th scope="col">Credited cost (£)</th>
+                    <th scope="col">Contested cost (£)</th>
+                    <th scope="col">Status</th>
+                  </tr>
+                </thead>
+
+                <tbody class="nhsuk-table__body">
+                  <tr class="nhsuk-table__row">
+
+                    <td class="nhsuk-table__cell" data-label="Treatment ID">
+                      {{ treatmentId }}
+                    </td>
+
+                    <td class="nhsuk-table__cell" data-label="First names">
+                      {{ firstName }}
+                    </td>
+
+                    <td class="nhsuk-table__cell" data-label="Last name">
+                      {{ lastName }}
+                    </td>
+
+                    <td class="nhsuk-table__cell" data-label="Entitlement">
+                      {{ entitlement }}
+                    </td>
+
+                    <td class="nhsuk-table__cell" data-label="Credited cost (£)">
+                      {{ creditedCost.toFixed(2) }}
+                    </td>
+
+                    <td class="nhsuk-table__cell" data-label="Contested cost (£)">
+                      {{ contestedCost.toFixed(2) }}
+                    </td>
+
+                    <td class="nhsuk-table__cell" data-label="Status">
+                      {% if treatmentStatus == 'Accepted' %}
+                        <strong class="nhsuk-tag nhsuk-tag--green">Accepted</strong>
+                      {% else %}
+                        <strong class="nhsuk-tag nhsuk-tag--red">Rejected</strong>
+                      {% endif %}
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+          </form>
+
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}

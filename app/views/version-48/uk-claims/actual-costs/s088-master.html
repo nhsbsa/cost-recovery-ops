@@ -1,0 +1,344 @@
+<!-- Use this page as the index for your project -->
+
+<!-- ADDING CUSTOM CSS - Add your custom CSS or Sass in /app/assets/sass/main.scss -->
+
+<!-- Extends the layout from /views/layout.html -->
+{% extends 'layout-sidebar.html' %}
+<!-- 
+  In /views/layout.html you can:
+    - change the header and footer 
+    - add custom CSS and JavaScript
+-->
+
+<!-- Set the page title inside the pageTitle block -->
+{% block pageTitle %}
+Credit note summary
+{% endblock %}
+
+<!-- Breadcrumb goes inside the beforeContent block -->
+<!-- Breadcrumb goes inside the beforeContent block -->
+{% block beforeContent %}
+<!--start breadcrumb-->
+<nav class="nhsuk-breadcrumb" aria-label="Breadcrumb">
+  <div class="nhsuk-width-container-fluid">
+    <div class="nhsuk-grid-row">
+      <div class="nhsuk-grid-column-full">
+
+        <ol class="nhsuk-breadcrumb__list">
+          <li class="nhsuk-breadcrumb__list-item">
+            <a class="nhsuk-breadcrumb__link" href="../uk-claims-search-actual-cost">UK claims (Actual cost search)</a>
+          </li>
+          <li class="nhsuk-breadcrumb__list-item">
+            <a class="nhsuk-breadcrumb__link" href="../uk-claims-search-results-found">Search results</a>
+          </li>
+          <li class="nhsuk-breadcrumb__list-item">
+            <a class="nhsuk-breadcrumb__link" href="credit-notes">View Claim ID (Credit notes)</a>
+          </li>
+          <li class="nhsuk-breadcrumb__list-item">
+            <a class="nhsuk-breadcrumb__link" href="s087-contestations">View Credit note ID (S087 contestations)</a>
+          </li>
+          <li class="nhsuk-breadcrumb__list-item">View Contestation ID (S088 master)</li>
+        </ol>
+      </div>
+    </div>
+
+    <a class="nhsuk-back-link" href="s087-contestations">
+      <span class="nhsuk-u-visually-hidden">Back to </span>
+      View Credit note ID (S087 contestations)
+    </a>
+
+  </div>
+</nav>
+<!--end breadcrumb-->
+{% endblock %}
+
+<!-- Your page content goes inside the content block -->
+<!-- More info and code for the page layout can be found at https://beta.nhs.uk/service-manual/styles-components-patterns/layout -->
+{% block content %}
+
+{# Calculate the accepted amount and remaining cost #}
+{% if treatmentStatus == 'Accepted' %}
+  {% set acceptedAmount = contestedCost %}
+{% else %}
+  {% set acceptedAmount = 0 %}
+{% endif %}
+
+<div class="nhsBSA-sidebar-container">
+    <div class="nhsBSA-sidebar-wrapper">
+      <div class="nhsBSA-sidebar-content">
+        <div class="nhsuk-width-container-fluid">
+          <div class="nhsuk-main-wrapper" id="maincontent">
+
+            {% if data['s088-created'] == 'Yes' and data['show-s088-created-notification'] != 'no' %}
+              <div class="nhsuk-notification-banner nhsuk-notification-banner--success" role="alert" aria-labelledby="s088-created-heading" data-module="nhsuk-notification-banner">
+                <div class="nhsuk-notification-banner__header">
+                  <h2 class="nhsuk-notification-banner__title" id="s088-created-heading">
+                    Success
+                  </h2>
+                </div>
+
+                <div class="nhsuk-notification-banner__content">
+                  <h3 class="nhsuk-notification-banner__heading">
+                    S088 created
+                  </h3>
+                  <p>
+                    Download the S088 XML file from the S088 master tab to import into RINA.
+                  </p>
+                </div>
+              </div>
+            {% endif %}
+
+            
+            <div class="nhsuk-grid-row">
+              <div class="nhsuk-grid-column-two-thirds">
+                <h1 class="nhsuk-heading-l" style="margin-bottom: 20px;">
+                  Claim ID 100005 - Credit note ID 8191113<br>
+                  Contestation ID 2092922 - S088 master
+                </h1>
+              </div>
+            </div>
+            
+            <nav class="nhsuk-secondary-navigation" aria-label="Primary navigation" style="background-color:#f0f4f5;">
+              <ul class="nhsuk-secondary-navigation__list">
+                <li class="nhsuk-secondary-navigation__item">
+                  <a class="nhsuk-secondary-navigation__link" href="treatments-in-s087-contestation">Treatments included</a>
+                    <span class="nhsuk-u-visually-hidden">View the treatments included in Contestation ID 2092922</span>
+                </li>
+
+                <li class="nhsuk-secondary-navigation__item">
+                  <a class="nhsuk-secondary-navigation__link" aria-current="page" href="s088-master">S088 master</a>
+                    <span class="nhsuk-u-visually-hidden">View the S088 master for Contestation ID 2092922</span>
+                </li>
+
+                <li class="nhsuk-secondary-navigation__item">
+                  <a class="nhsuk-secondary-navigation__link" href="s087-contestation-history">S087 contestation history</a>
+                    <span class="nhsuk-u-visually-hidden">View the history of Contestation ID 2092922</span>
+                </li>
+              </ul>
+            </nav>
+
+            <hr style="border-bottom:1px solid #ccc; margin:0">
+            <!--end secondary navigation-->
+
+            <br><br>
+
+            <form action="s088-master" method="post">
+
+            
+
+            <!-- Beginning of content -->
+            <div class="nhsuk-grid-row">
+              <!-- Start of left panel -->
+              <div class="nhsuk-grid-column-one-half">
+                <div class="nhsuk-card">
+                  <div class="nhsuk-card__content">
+
+                    <dl class="nhsuk-summary-list">
+                      <div class="nhsuk-summary-list__row">
+                        <dt class="nhsuk-summary-list__key">
+                          S088 xml
+                        </dt>
+                        <dd class="nhsuk-summary-list__value">
+                          <a href="#" download>Download</a>
+                        </dd>
+                      </div>
+
+                      <div class="nhsuk-summary-list__row">
+                        <dt class="nhsuk-summary-list__key">
+                          Date S088 created
+                        </dt>
+                        <dd class="nhsuk-summary-list__value">
+                          8 December 2026
+                        </dd>
+                      </div>
+
+                      <div class="nhsuk-summary-list__row">
+                        <dt class="nhsuk-summary-list__key">
+                          Member state
+                        </dt>
+                        <dd class="nhsuk-summary-list__value">
+                          France (FR)
+                        </dd>
+                      </div>
+
+                      <div class="nhsuk-summary-list__row">
+                        <dt class="nhsuk-summary-list__key">
+                          Total number of replies to contested treatments
+                        </dt>
+                        <dd class="nhsuk-summary-list__value">
+                          1
+                        </dd>
+                      </div>
+
+                      <div class="nhsuk-summary-list__row">
+                        <dt class="nhsuk-summary-list__key">
+                          Total cost of accepted contested treatments (£)
+                        </dt>
+                        <dd class="nhsuk-summary-list__value">
+                          {{ acceptedAmount.toFixed(2) }}
+                        </dd>
+                      </div>
+                    </dl>
+
+                    
+
+                    <dl class="nhsuk-summary-list">
+                      <div class="nhsuk-summary-list__row">
+                        <dt class="nhsuk-summary-list__key">
+                          Total number of treatments in credit note
+                        </dt>
+                        <dd class="nhsuk-summary-list__value">
+                          {{ totalTreatmentCount }}
+                        </dd>
+                      </div>
+
+                      <div class="nhsuk-summary-list__row">
+                        <dt class="nhsuk-summary-list__key">
+                          Total cost of credit note (£)
+                        </dt>
+                        <dd class="nhsuk-summary-list__value">
+                          {{ totalCreditedAmount }}
+                        </dd>
+                      </div>
+                    </dl>
+
+                </div>
+              </div>
+
+            </div>
+            <!-- End of left panel -->
+
+            
+            <!-- Start of right panel -->
+            <div class="nhsuk-grid-column-one-half">
+              <div class="nhsuk-card">
+                <div class="nhsuk-card__content">
+                  <dl class="nhsuk-summary-list">
+
+                  <div class="nhsuk-form-group">
+                    <label class="nhsuk-label" for="call-no">
+                      <b>When was the S088 (reply on contestation) sent?</b>
+                    </label>
+                    <div class="nhsuk-hint" id="contact-hint">
+                      For example, 31 3 2022
+                    </div>
+
+                    {% if data['date-s088-sent-to-ms'] %}
+                      {% set dateParts = data['date-s088-sent-to-ms'].split('/') %}
+                    {% else %}
+                      {% set dateParts = ['', '', ''] %}
+                    {% endif %}
+
+                    <div class="nhsuk-date-input" id="date-s088-sent-to-ms">
+                      <div class="nhsuk-date-input__item">
+                        <div class="nhsuk-form-group">
+                          <label class="nhsuk-label nhsuk-date-input__label" for="date-s088-sent-to-ms-day">
+                            Day
+                          </label>
+                          <input class="nhsuk-input nhsuk-date-input__input nhsuk-input--width-2" id="date-s088-sent-to-ms-day" name="date-s088-sent-to-ms-day" type="text" pattern="[0-9]*" inputmode="numeric" value="{{ dateParts[0] }}" {% if data['credit-note-summary-editing'] != 'yes' %}disabled{% endif %}>
+                        </div>
+                      </div>
+                      <div class="nhsuk-date-input__item">
+                        <div class="nhsuk-form-group">
+                          <label class="nhsuk-label nhsuk-date-input__label" for="date-s088-sent-to-ms-month">
+                            Month
+                          </label>
+                          <input class="nhsuk-input nhsuk-date-input__input nhsuk-input--width-2" id="date-s088-sent-to-ms-month" name="date-s088-sent-to-ms-month" type="text" pattern="[0-9]*" inputmode="numeric" value="{{ dateParts[1] }}" {% if data['credit-note-summary-editing'] != 'yes' %}disabled{% endif %}>
+                        </div>
+                      </div>
+                      <div class="nhsuk-date-input__item">
+                        <div class="nhsuk-form-group">
+                          <label class="nhsuk-label nhsuk-date-input__label" for="date-s088-sent-to-ms-year">
+                            Year
+                          </label>
+                          <input class="nhsuk-input nhsuk-date-input__input nhsuk-input--width-4" id="date-s088-sent-to-ms-year" name="date-s088-sent-to-ms-year" type="text" pattern="[0-9]*" inputmode="numeric" value="{{ dateParts[2] }}" {% if data['credit-note-summary-editing'] != 'yes' %}disabled{% endif %}>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="nhsuk-form-group" style="margin-top: 30px;">
+                    <label class="nhsuk-label" for="s088-sent-to-ms-by-label">
+                     <b>Who sent the S088?</b>
+                    </label>
+                    <div class="nhsuk-hint" id="contact-hint">
+                      Enter full name
+                    </div>
+                    <input class="nhsuk-input nhsuk-input--width-20" id="s088-sent-to-ms-by" name="s088-sent-to-ms-by" type="text" value="{{ data['s088-sent-to-ms-by'] }}" {% if data['credit-note-summary-editing'] != 'yes' %}disabled{% endif %}>
+                  </div>
+
+                 
+
+                  <div class="nhsuk-form-group" style="margin-top: 30px;">
+                    <label class="nhsuk-label" for="date-s088-sent-to-ms-label">
+                      <b>When was the S088 delivered to the member state?</b>
+                    </label>
+
+                    {% if data['date-s088-delivered-to-ms'] %}
+                      {% set dateParts = data['date-s088-delivered-to-ms'].split('/') %}
+                    {% else %}
+                      {% set dateParts = ['', '', ''] %}
+                    {% endif %}
+
+                    <div class="nhsuk-date-input" id="date-s088-delivered-to-ms">
+                      <div class="nhsuk-date-input__item">
+                        <div class="nhsuk-form-group">
+                          <label class="nhsuk-label nhsuk-date-input__label" for="date-s088-delivered-to-ms-day">
+                            Day
+                          </label>
+                          <input class="nhsuk-input nhsuk-date-input__input nhsuk-input--width-2" id="date-s088-delivered-to-ms-day" name="date-s088-delivered-to-ms-day" type="text" pattern="[0-9]*" inputmode="numeric" value="{{ dateParts[0] }}" {% if data['credit-note-summary-editing'] != 'yes' %}disabled{% endif %}>
+                        </div>
+                      </div>
+                      <div class="nhsuk-date-input__item">
+                        <div class="nhsuk-form-group">
+                          <label class="nhsuk-label nhsuk-date-input__label" for="date-s088-delivered-to-ms-month">
+                            Month
+                          </label>
+                          <input class="nhsuk-input nhsuk-date-input__input nhsuk-input--width-2" id="date-s088-delivered-to-ms-month" name="date-s088-delivered-to-ms-month" type="text" pattern="[0-9]*" inputmode="numeric" value="{{ dateParts[1] }}" {% if data['credit-note-summary-editing'] != 'yes' %}disabled{% endif %}>
+                        </div>
+                      </div>
+                      <div class="nhsuk-date-input__item">
+                        <div class="nhsuk-form-group">
+                          <label class="nhsuk-label nhsuk-date-input__label" for="date-s088-delivered-to-ms-year">
+                            Year
+                          </label>
+                          <input class="nhsuk-input nhsuk-date-input__input nhsuk-input--width-4" id="date-s088-delivered-to-ms-year" name="date-s088-delivered-to-ms-year" type="text" pattern="[0-9]*" inputmode="numeric" value="{{ dateParts[2] }}" {% if data['credit-note-summary-editing'] != 'yes' %}disabled{% endif %}>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  
+
+                  <!-- Preserve key status data between submissions -->
+
+                  <div class="button-container">
+                    <div class="action-buttons">
+                      {% if data['s088-master-editing'] == 'yes' %}
+                        <button class="nhsuk-button" type="submit" name="action" value="saveS088Master" style="margin-right: 20px; margin-top: 20px;">
+                          Save S088 master
+                        </button>
+                      {% else %}
+
+                        <button class="nhsuk-button nhsuk-button--secondary" type="submit" name="action" value="editS088Master" style="margin-top: 20px;">
+                          Edit S088 master
+                        </button>
+                      {% endif %}
+                    </div>
+                  </div>
+
+              </div>
+            </div>
+
+          </div>
+        <!-- End of right panel -->
+
+          </form>
+
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}

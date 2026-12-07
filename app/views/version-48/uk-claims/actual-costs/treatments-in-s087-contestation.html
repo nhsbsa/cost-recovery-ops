@@ -54,57 +54,46 @@ Treatments included in contestation ID 2092922
 <!-- Your page content goes inside the content block -->
 <!-- More info and code for the page layout can be found at https://beta.nhs.uk/service-manual/styles-components-patterns/layout -->
 {% block content %}
+
+{% set treatmentStatus = (data.s087TreatmentStatuses or {})['Elijah'] %}
+
+{# Check whether the treatment has been reviewed #}
+{% set allTreatmentsReviewed = (
+  treatmentStatus == 'Accepted' or
+  treatmentStatus == 'Rejected'
+) %}
+
 <div class="nhsBSA-sidebar-container">
     <div class="nhsBSA-sidebar-wrapper">
       <div class="nhsBSA-sidebar-content">
         <div class="nhsuk-width-container-fluid">
           <div class="nhsuk-main-wrapper" id="maincontent">
 
-            {% set allTreatmentsContested = (
-              data.treatmentStatuses['Elijah'] == 'Contested'
-            ) %}
-                      
+            
 
             
-            {% if notification %}
+            {% if treatmentStatus == 'Accepted' or treatmentStatus == 'Rejected' %}
 
-              {% if notification.status == 'Credited' or notification.status == 'Accepted' or notification.status == 'S085 generated' %}
-                {% set notificationClass = 'nhsuk-notification-banner--success' %}
-              {% else %}
-                {% set notificationClass = '' %}
-              {% endif %}
-
-              <div class="nhsuk-notification-banner {{ notificationClass }}"
+              <div class="nhsuk-notification-banner nhsuk-notification-banner--success"
                   role="alert"
                   aria-labelledby="nhsuk-notification-banner-title"
                   data-module="nhsuk-notification-banner">
 
                 <div class="nhsuk-notification-banner__header">
                   <h2 class="nhsuk-notification-banner__title" id="nhsuk-notification-banner-title">
-                    {% if notification.status == 'Rejected' %}
-                      Update
-                    {% elif notification.status == 'Contested' %}
-                      Update
-                    {% else %}
-                      Success
-                    {% endif %}
+                    Success
                   </h2>
                 </div>
 
                 <div class="nhsuk-notification-banner__content">
                   <h3 class="nhsuk-notification-banner__heading">
-                    {{ notification.message }}
+                    Contested treatment 559015577 {{ treatmentStatus | lower }}.
                   </h3>
-
-                  {% if notification.status == 'S085 generated' %}
-                    <p>Download the S085 XML file from the Credit note documents tab to import into RINA.</p>
-                  {% endif %}
                 </div>
 
               </div>
 
             {% endif %}
-
 
 
             <div class="nhsuk-grid-row">
@@ -116,10 +105,10 @@ Treatments included in contestation ID 2092922
                         Treatments included in Contestation ID 2092922
                     </h1>
                   </div>
-                  {% if allTreatmentsReviewed %}
-                    <form action="generate-s088" method="post">
+                  {% if allTreatmentsReviewed and data['s088-created'] != 'Yes' %}
+                    <form action="confirm-treatments-for-s088" method="post">
                       <button class="nhsuk-button" type="submit">
-                        Generate S088
+                        Create S088 reply
                       </button>
                     </form>
                   {% endif %}
@@ -127,32 +116,24 @@ Treatments included in contestation ID 2092922
               </div>
             </div>
             
-            {% if allTreatmentsReviewed and data['s088-generated'] == 'Yes' %}
+            
             <nav class="nhsuk-secondary-navigation" aria-label="Primary navigation" style="background-color:#f0f4f5;">
               <ul class="nhsuk-secondary-navigation__list">
                 <li class="nhsuk-secondary-navigation__item">
-                  <a class="nhsuk-secondary-navigation__link" aria-current="page" href="treatments-within-credit-note">Treatments included</a>
-                    <span class="nhsuk-u-visually-hidden">View the treatments included in credit note 8191113</span>
+                  <a class="nhsuk-secondary-navigation__link" aria-current="page" href="treatments-in-s087-contestation">Treatments included</a>
+                    <span class="nhsuk-u-visually-hidden">View the treatments included in Contestation ID 2092922</span>
                 </li>
 
+                {% if allTreatmentsReviewed and data['s088-created'] == 'Yes' %}
                 <li class="nhsuk-secondary-navigation__item">
-                  <a class="nhsuk-secondary-navigation__link" href="s087-contestations">S087 credit note contestations</a>
-                    <span class="nhsuk-u-visually-hidden">View the S087 credit note contestations within credit note 8191113</span>
+                  <a class="nhsuk-secondary-navigation__link" href="s088-master">S088 master</a>
+                    <span class="nhsuk-u-visually-hidden">View the S088 master for Contestation ID 2092922</span>
                 </li>
+                {% endif %}
 
                 <li class="nhsuk-secondary-navigation__item">
-                  <a class="nhsuk-secondary-navigation__link" href="credit-note-documents">Credit note documents</a>
-                    <span class="nhsuk-u-visually-hidden">View the documents within credit note 8191113</span>
-                </li>
-
-                <li class="nhsuk-secondary-navigation__item">
-                  <a class="nhsuk-secondary-navigation__link" href="credit-note-summary">Credit note summary</a>
-                    <span class="nhsuk-u-visually-hidden">View the summary for credit note 8191113</span>
-                </li>
-
-                <li class="nhsuk-secondary-navigation__item">
-                  <a class="nhsuk-secondary-navigation__link" href="credit-note-history">Credit note history</a>
-                    <span class="nhsuk-u-visually-hidden">View the history of credit note 8191113</span>
+                  <a class="nhsuk-secondary-navigation__link" href="s087-contestation-history">S087 contestation history</a>
+                    <span class="nhsuk-u-visually-hidden">View the history of Contestation ID 2092922</span>
                 </li>
               </ul>
             </nav>
@@ -161,7 +142,7 @@ Treatments included in contestation ID 2092922
             <!--end secondary navigation-->
 
             <br><br>
-            {% endif %}
+            
 
             <!-- start search-->
           <div class="nhsuk-grid-row">
@@ -192,13 +173,6 @@ Treatments included in contestation ID 2092922
               <div class="nhsuk-details__text">
                 <p>Select all status that you want to filter the treatments by.</p>
                 <div class="nhsuk-checkboxes">
-
-                  <div class="nhsuk-checkboxes__item">
-                    <input class="nhsuk-checkboxes__input" id="credited" name="treatments-within-credit-note-status" type="checkbox">
-                    <label class="nhsuk-label nhsuk-checkboxes__label" for="credited">
-                      Credited
-                    </label>
-                  </div>
         
                   <div class="nhsuk-checkboxes__item">
                     <input class="nhsuk-checkboxes__input" id="contested" name="treatments-within-credit-note-status" type="checkbox">
@@ -232,7 +206,7 @@ Treatments included in contestation ID 2092922
         
 
             {% set showStatusColumn = (
-              data.treatmentStatuses['Elijah'] == 'Contested'
+              (data.s087TreatmentStatuses or {})['Elijah'] == 'Contested'
             ) %}
             
             
@@ -269,21 +243,23 @@ Treatments included in contestation ID 2092922
 
               <tbody class="nhsuk-table__body">
 
-                {% for treatment in treatments %}
+              {% for treatment in treatments %}
 
-                  {# Get the status and contested amount for this treatment #}
-                  {% set status = data.treatmentStatuses[treatment.firstName] %}
-                  {% set contestedAmount = data.contestedAmounts[treatment.firstName] | default(0) | float %}
+                {# Get the status and contested amount for this treatment #}
+                {% set status = (data.s087TreatmentStatuses or {})[treatment.firstName] %}
+                {% set contestedAmount = (data.contestedAmounts or {})[treatment.firstName] | default(0) | float %}
 
-                  {# Show the credited cost until the treatment is contested #}
-                  {% if status == 'Contested' %}
-                    {% set currentCost = treatment.currentCost - contestedAmount %}
-                  {% else %}
-                    {% set currentCost = treatment.currentCost %}
-                  {% endif %}
+                {# Get the credited cost #}
+                {% set creditedCost = treatment.creditedCost | default(treatment.currentCost) | float %}
 
-                  <tr role="row" class="nhsuk-table__row">
+                {# Calculate the current cost after contestation #}
+                {% if status == 'Contested' %}
+                  {% set currentCost = creditedCost - contestedAmount %}
+                {% else %}
+                  {% set currentCost = creditedCost %}
+                {% endif %}
 
+                <tr role="row" class="nhsuk-table__row">
                     <td role="cell" class="nhsuk-table__cell">
                       <span class="nhsuk-table-responsive__heading">
                         Treatment ID<br>(Invoice ID)
@@ -330,8 +306,8 @@ Treatments included in contestation ID 2092922
 
                     <td role="cell" class="nhsuk-table__cell">
                       <span class="nhsuk-table-responsive__heading">Action</span>
-                      <a href="credit-note-treatment?credit-note-treatment=Elijah&treatment-contested=yes">
-                        View contestation
+                      <a href="credit-note-treatment?credit-note-treatment={{ treatment.firstName }}&treatment-contested=yes">
+                        View treatment
                       </a>
                     </td>
 
