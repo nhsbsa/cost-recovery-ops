@@ -421,11 +421,22 @@ Credit note treatment details
                     </dl>
                     {% endif %}
 
-                    {% if data['s088-created'] != 'Yes' %}
+                    {% if data['s088-created'] != 'Yes' and s087Status != 'Accepted' and s087Status != 'Rejected' %}
                       <div class="button-container">
-                        <a href="treatments-in-s087-contestation?credit-note-treatment={{ treatment }}&treatment-accepted=yes" class="nhsuk-button nhsuk-button--secondary" id="acceptContestationButton" style="margin-right:20px;">Accept contestation</a>
 
-                        <a href="reason-for-rejecting-contestation?credit-note-treatment={{ treatment }}" class="nhsuk-button nhsuk-button--secondary" id="rejectContestationButton">Reject contestation</a>
+                        <a href="treatments-in-s087-contestation?credit-note-treatment={{ treatment }}&treatment-accepted=yes"
+                          class="nhsuk-button nhsuk-button--secondary"
+                          id="acceptContestationButton"
+                          style="margin-right:20px;">
+                          Accept contestation
+                        </a>
+
+                        <a href="reason-for-rejecting-contestation?credit-note-treatment={{ treatment }}"
+                          class="nhsuk-button nhsuk-button--secondary"
+                          id="rejectContestationButton">
+                          Reject contestation
+                        </a>
+
                       </div>
                     {% endif %}
 
