@@ -58,9 +58,9 @@ Claim summary
             <div class="nhsuk-grid-row">   
               <div class="nhsuk-grid-column-one-half">
                 {% if data['entitlement-article-type'] == 'S2/E112 - Article 20.2' %}
-                  <h1 class="nhsuk-heading-l">Claim ID ID 345680 - Claim documents</h1>
+                  <h1 class="nhsuk-heading-l">Claim ID ID 345680 - Claim summary</h1>
                 {% else %}
-                  <h1 class="nhsuk-heading-l">Claim ID 345680 - Claim documents</h1>
+                  <h1 class="nhsuk-heading-l">Claim ID 345680 - Claim summary</h1>
                 {% endif %}
               </div>
             </div>
@@ -137,7 +137,7 @@ Claim summary
                           Member State
                         </dt>
                         <dd class="nhsuk-summary-list__value">
-                          Spain (ES)
+                          France (FR)
                         </dd>
                       </div>
   
@@ -173,7 +173,7 @@ Claim summary
                           Total number of treatments
                         </dt>
                         <dd class="nhsuk-summary-list__value">
-                          2
+                          8
                         </dd>
                       </div>
 
@@ -182,7 +182,7 @@ Claim summary
                           Total cost (£)
                         </dt>
                         <dd class="nhsuk-summary-list__value">
-                          500.00
+                          3712.00
                         </dd>
                       </div>
                     </dl>
@@ -196,7 +196,7 @@ Claim summary
                           Total number of treatments
                         </dt>
                         <dd class="nhsuk-summary-list__value">
-                          2
+                          8
                         </dd>
                       </div>
 
@@ -205,13 +205,89 @@ Claim summary
                           Total cost (£)
                         </dt>
                         <dd class="nhsuk-summary-list__value">
-                          500.00
+                          3712.00
                         </dd>
                       </div>
                     </dl>
 
                   </div>
                 </div>
+
+                {% if data['create-new-resub'] == 'yes' and data['date-resubmission-sent-to-ms'] or data['s085-generated'] == 'Yes' and data['date-s085-sent-to-ms'] %}
+                <div class="nhsuk-card">
+                  <div class="nhsuk-card__content">
+                    <dl class="nhsuk-summary-list">
+
+                      {% if data['create-new-resub'] == 'yes' and data['date-resubmission-sent-to-ms'] %}
+                      <div class="nhsuk-summary-list__row">
+                        <dt class="nhsuk-summary-list__key">
+                          Number of treatments contested
+                        </dt>
+                        <dd class="nhsuk-summary-list__value">
+                          0 treatments
+                        </dd>
+                      </div>
+                      
+                      <br>
+
+                      <div class="nhsuk-summary-list__row">
+                        <dt class="nhsuk-summary-list__key">
+                          Total cost of maintained treatments (£)
+                        </dt>
+                        <dd class="nhsuk-summary-list__value">
+                          
+                        </dd>
+                      </div>
+
+                      <div class="nhsuk-summary-list__row">
+                        <dt class="nhsuk-summary-list__key">
+                          Total cost of withdrawn treatments (£)
+                        </dt>
+                        <dd class="nhsuk-summary-list__value">
+                          
+                        </dd>
+                      </div>
+
+                      <br>
+                      {% endif %}
+
+                      
+                      {% if data['s085-generated'] == 'Yes' and data['date-s085-sent-to-ms'] %}
+                        <div class="nhsuk-summary-list__row">
+                          <dt class="nhsuk-summary-list__key">
+                            Number of treatments credited
+                          </dt>
+                          <dd class="nhsuk-summary-list__value">
+                            {{ totalTreatmentCount }}
+                          </dd>
+                        </div>
+
+                        <div class="nhsuk-summary-list__row">
+                          <dt class="nhsuk-summary-list__key">
+                            Total cost of credit notes (£)
+                          </dt>
+                          <dd class="nhsuk-summary-list__value">
+                            {{ totalAddedAmount }}
+                          </dd>
+                        </div>
+                      {% endif %}
+
+                      <br>
+
+                      <div class="nhsuk-summary-list__row">
+                        <dt class="nhsuk-summary-list__key">
+                          Remaining total cost of treatments (£)
+                        </dt>
+                        <dd class="nhsuk-summary-list__value">
+                          {{ remainingClaimCost }}
+                        </dd>
+                      </div>
+
+                    </dl>
+                  </div>
+                </div>
+                {% endif %}
+
               </div>
               <!-- End of left-hand panels -->
 
