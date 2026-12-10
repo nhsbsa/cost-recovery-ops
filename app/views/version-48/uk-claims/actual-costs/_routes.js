@@ -206,6 +206,68 @@ router.get([/claim-history/], function(req, res) {
 
 // Resubmissions //
 
+// Create new resubmission (import S082 XML)
+router.post([/enter-date-s082-received/], function(req, res) {
+
+  const data = req.session.data;
+
+  // Date S082 received
+  const day = req.body['date-s082-received-day'];
+  const month = req.body['date-s082-received-month'];
+  const year = req.body['date-s082-received-year'];
+
+  // Save date in DD/MM/YYYY format
+  if (day && month && year) {
+    data['date-s082-received'] = `${day}/${month}/${year}`;
+  } else {
+    data['date-s082-received'] = '10/12/2026';
+  }
+
+  // Redirect to upload S082 XML
+  res.redirect('/version-48/uk-claims/actual-costs/upload-s082');
+
+});
+
+
+// Upload the S082 XML file
+router.post([/upload-s082/], function(req, res) {
+
+  // Redirect to check the uploaded file is correct
+  res.redirect('/version-48/uk-claims/actual-costs/check-s082-upload');
+});
+
+// Check the uploaded file is correct
+router.post([/check-s082-upload/], function(req, res) {
+
+  // Redirect to Uploading screen
+  res.redirect('/version-48/uk-claims/actual-costs/pause-uploading-s082-treatments');
+});
+
+// Uploading contested treatments from the S082 XML file
+router.post([/pause-uploading-s082-treatments/], function(req, res) {
+
+  // Redirect to Uploading screen
+  res.redirect('/version-48/uk-claims/actual-costs/confirm-s082-contested-treatments');
+});
+
+// Check the contested treatments match those in RINA
+router.post([/confirm-s082-contested-treatments/], function(req, res) {
+
+  // Redirect to Confirmation resubmission created screen
+  res.redirect('/version-48/uk-claims/actual-costs/cya-s082-contested-treatments');
+});
+
+// Check the contested treatments match those in RINA
+router.post([/cya-s082-contested-treatments/], function(req, res) {
+
+  // Conditional flag to track resubmission
+  req.session.data['create-new-resub'] = 'yes';
+  req.session.data.resubStatus = 'treatments-added-to-resub';
+
+  // Redirect to Confirmation resubmission created screen
+  res.redirect('/version-48/uk-claims/actual-costs/confirmation-actual-cost-resubmission-created');
+});
+
 // Create new resubmission
 router.post([/create-new-actual-cost-resubmission/], function(req, res) {
   // Date contestation received
@@ -242,12 +304,8 @@ router.post([/create-new-actual-cost-resubmission/], function(req, res) {
 // Confirmation Actual Costs resubmission created
 router.post([/confirmation-actual-cost-resubmission-created/], function(req, res) {
 
-
-  // Conditional flag to track resubmission
-  req.session.data['create-new-resub'] = 'yes';
-
   // Redirect to the pending resubmissions screen
-  res.redirect('/version-48/resubmissions/pending-resubmissions');
+  res.redirect('/version-48/uk-claims/actual-costs/resubmissions');
 });
 
 

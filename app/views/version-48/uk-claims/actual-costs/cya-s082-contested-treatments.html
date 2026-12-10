@@ -1,0 +1,110 @@
+
+{% extends 'layout-sidebar.html' %}
+
+{% block pageTitle %}
+Check your answers before creating a new resubmission
+{% endblock %}
+
+{% block beforeContent %}
+{% endblock %}
+
+{% block content %}
+<div class="nhsBSA-sidebar-container">
+  <div class="nhsBSA-sidebar-wrapper">
+    <div class="nhsBSA-sidebar-content">
+      <div class="nhsuk-width-container-fluid">
+        <div class="nhsuk-main-wrapper" id="maincontent">
+
+          {{ backLink({
+            "href": "javascript:history.go(-1)",
+            "text": "Go back",
+            "classes": "nhsuk-u-margin-bottom-4"
+          }) }}
+
+          <div class="nhsuk-grid-row">
+            <div class="nhsuk-grid-column-two-thirds">
+              <h1 class="nhsuk-heading-xl">
+                Check your answers before creating a new resubmission
+              </h1>
+            </div>
+          </div>
+
+          <form action="cya-s082-contested-treatments" method="post">
+
+            <div class="nhsuk-grid-row">
+              <div class="nhsuk-grid-column-two-thirds">
+
+                
+                <dl class="nhsuk-summary-list">
+                  <div class="nhsuk-summary-list__row">
+                    <dt class="nhsuk-summary-list__key">
+                      Date S082 (contestation letter) received
+                    </dt>
+                    <dd class="nhsuk-summary-list__value">
+                      {{ data['date-s082-received'] }}
+                    </dd>
+                    <dd class="nhsuk-summary-list__actions">
+                      <a href="enter-date-s082-received#date-s082-received-day">
+                        Change<span class="nhsuk-u-visually-hidden"> date S082 (contestation letter) received</span>
+                      </a>
+                    </dd>
+                  </div>
+                </dl>
+
+
+                <h2 class="nhsuk-heading-m">S082 XML details</h2>
+
+                <dl class="nhsuk-summary-list">
+
+                  <div class="nhsuk-summary-list__row">
+                    <dt class="nhsuk-summary-list__key">XML file uploaded</dt>
+                    <dd class="nhsuk-summary-list__value">345680_S082_export.xml</dd>
+                    <dd class="nhsuk-summary-list__actions">
+                      
+                    </dd>
+                  </div>
+
+                  <div class="nhsuk-summary-list__row">
+                    <dt class="nhsuk-summary-list__key">Member state reference</dt>
+                    <dd class="nhsuk-summary-list__value">FR/345680/10.12.2026</dd>
+                    <dd class="nhsuk-summary-list__actions">
+                      
+                    </dd>
+                  </div>
+
+                  <div class="nhsuk-summary-list__row">
+                    <dt class="nhsuk-summary-list__key">Number of contested treatments</dt>
+                    <dd class="nhsuk-summary-list__value">3</dd>
+                    <dd class="nhsuk-summary-list__actions">
+                      
+                    </dd>
+                  </div>
+
+                  <div class="nhsuk-summary-list__row">
+                    <dt class="nhsuk-summary-list__key">Value contested (£)</dt>
+                    <dd class="nhsuk-summary-list__value">883.00</dd>
+                    <dd class="nhsuk-summary-list__actions">
+                      
+                    </dd>
+                  </div>
+
+                </dl>
+
+              </div>
+            </div>
+
+            <button class="nhsuk-button nhsuk-button--primary" type="submit" id="submit-button">
+              Save and continue
+            </button>
+
+            <p><a href="resubmissions">Cancel</a></p>
+
+          </form>
+
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}

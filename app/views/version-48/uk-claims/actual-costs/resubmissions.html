@@ -97,7 +97,7 @@ View claim resub
                   <h1 class="nhsuk-heading-l" style="margin-bottom: 25px;">
                     Claim ID 345680 - Resubmissions
                   </h1>
-                  <a href="create-new-actual-cost-resubmission">
+                  <a href="enter-date-s082-received">
                     <button class="nhsuk-button" type="submit">
                       Create new resubmission
                     </button>
@@ -180,13 +180,6 @@ View claim resub
                       To review
                     </label>
                   </div>
-        
-                  <div class="nhsuk-checkboxes__item">
-                    <input class="nhsuk-checkboxes__input" id="under-review" name="resubmission-status" type="checkbox">
-                    <label class="nhsuk-label nhsuk-checkboxes__label" for="under-review">
-                      Under review
-                    </label>
-                  </div>
 
                   <div class="nhsuk-checkboxes__item">
                     <input class="nhsuk-checkboxes__input" id="sent-to-dh" name="resubmission-status" type="checkbox">
@@ -232,9 +225,7 @@ View claim resub
                   <th scope="col" class="nhsuk-table__header">Resub ID</th>
                   <th scope="col" class="nhsuk-table__header">Deadline to reply</th>
                   <th scope="col" class="nhsuk-table__header">Assigned to</th>
-                  <th scope="col" class="nhsuk-table__header">Peer reviewed by</th>
                   <th scope="col" class="nhsuk-table__header">Status</th>
-                  <th scope="col" class="nhsuk-table__header">Treatment status</th>
                   <th scope="col" class="nhsuk-table__header">Action</th>
                 </tr>
               </thead>
@@ -242,21 +233,11 @@ View claim resub
               <tbody class="nhsuk-table__body">
                 <tr class="nhsuk-table__row">
                   <td class="nhsuk-table__cell" data-label="Resubmission ID">7824366</td>
-                  <td class="nhsuk-table__cell" data-label="Deadline to reply">28/04/2027</td>
+                  <td class="nhsuk-table__cell" data-label="Deadline to reply">10/12/2027</td>
 
                   <td class="nhsuk-table__cell" data-label="Assigned to">
                     {% if data.resubStatus == 'treatments-added-to-resub' or data.resubStatus == 'ready-to-send-for-peer-review' or data.resubStatus == 'peer-review-requested' or data.resubStatus == 'assigned-for-review' or data.resubStatus == 'peer-reviewed' or data.resubStatus == 'resubmission-sent-to-dh' or data.resubStatus == 'resubmission-completed' %}
                       joe.bloggs@nhsbsa.nhs.uk
-                    {% else %}
-                      -
-                    {% endif %}
-                  </td>
-
-                  <td class="nhsuk-table__cell" data-label="Peer reviewed by">
-                    {% if data.resubStatus == 'peer-review-requested' %}
-                      <a href="resubmissions?resubStatus=assigned-for-review">Assign to me</a>
-                    {% elif data.resubStatus == 'assigned-for-review' or data.resubStatus == 'peer-reviewed' or data.resubStatus == 'resubmission-sent-to-dh' or data.resubStatus == 'resubmission-completed' %}
-                      nina.evans@nhsbsa.nhs.uk
                     {% else %}
                       -
                     {% endif %}
@@ -279,14 +260,6 @@ View claim resub
                       <strong class="nhsuk-tag nhsuk-tag--green">In progress</strong>
                     {% else %}
                       <strong class="nhsuk-tag nhsuk-tag--grey">To action</strong>
-                    {% endif %}
-                  </td>
-
-                  <td class="nhsuk-table__cell" data-label="Treatment status">
-                    {% if data.resubStatus == 'resubmission-completed' or data.resubStatus == 'resubmission-sent-to-dh' or data.resubStatus == 'peer-reviewed' or data.resubStatus == 'assigned-for-review' or data.resubStatus == 'peer-review-requested' or data.resubStatus == 'ready-to-send-for-peer-review' or data.resubStatus == 'treatments-added-to-resub' %}
-                      Added
-                    {% else %}
-                      <a href="add-treatments-to-resubmission">Add treatments</a>
                     {% endif %}
                   </td>
 

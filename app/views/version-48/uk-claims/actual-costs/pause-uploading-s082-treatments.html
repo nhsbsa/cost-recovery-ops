@@ -1,0 +1,74 @@
+
+{% extends 'layout-sidebar.html' %}
+
+{% block pageTitle %}
+Uploading treatments
+{% endblock %}
+
+{% block beforeContent %}
+{% endblock %}
+
+{% block content %}
+<div class="nhsBSA-sidebar-container">
+  <div class="nhsBSA-sidebar-wrapper">
+    <div class="nhsBSA-sidebar-content">
+      <div class="nhsuk-width-container-fluid">
+        <div class="nhsuk-main-wrapper" id="maincontent">
+
+          <div class="nhsuk-grid-row">
+            <div class="nhsuk-grid-column-full nhsBSA-upload-heading" style="margin-top: 40px;">
+              <h1 class="nhsuk-heading-xl">Uploading treatments</h1>
+            </div>
+          </div>
+
+          <form id="uploadForm" action="pause-uploading-s082-treatments" method="post">
+
+            <div id="upload-progress" class="nhsBSA-upload-progress" role="status" aria-live="polite">
+              <div class="nhsBSA-upload-progress__content">
+
+                <p class="nhsuk-body nhsuk-u-margin-top-4">
+                  Checking file.
+                </p>
+
+                <p class="nhsuk-body">
+                  This may take a few minutes.
+                </p>
+
+                <p class="nhsuk-body">
+                  Do not leave this page or close your browser, or your file will not be saved.
+                </p>
+
+                <span class="nhsuk-loader__spinner" aria-hidden="true"></span>
+
+                <p class="nhsuk-body nhsuk-u-margin-top-5">
+                  <a href="resubmissions">Cancel upload</a>
+                </p>
+                
+              </div>
+            </div>
+
+          </form>
+
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block pageScripts %}
+<script>
+  // Automatically continue after the upload loading screen
+  window.addEventListener('load', function () {
+
+    // Allow the loading screen to display for approximately 30 seconds
+    setTimeout(function () {
+
+      // Submit the form to continue to the next screen
+      document.getElementById('uploadForm').submit();
+
+    }, 5000);
+
+  });
+</script>
+{% endblock %}
