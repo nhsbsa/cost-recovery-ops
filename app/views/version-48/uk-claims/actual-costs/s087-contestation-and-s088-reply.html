@@ -85,16 +85,19 @@ Credit note summary
               <div class="nhsuk-grid-column-full">
                 <div style="display: flex; justify-content: space-between; align-items: center;">
                   <div>
-                  <h1 class="nhsuk-heading-l" style="margin-bottom: 20px;">
-                    Claim ID 345680 - Credit note ID 8191113<br>
-                    Contestation ID 2092922 - S087 contestation and S088 reply
-                  </h1>
+                    <h1 class="nhsuk-heading-l" style="margin-bottom: 20px;">
+                      Claim ID 345680 - Credit note ID 8191113<br>
+                      Contestation ID 2092922 - S087 contestation and S088 reply
+                    </h1>
                   </div>
-                  <a href="add-treatments-to-credit-note?updated-credit-note=Yes">
+
+                  {% if (data.s087TreatmentStatuses or {}).Elijah == 'Accepted' %}
+                  <a href="review-revised-s085">
                     <button class="nhsuk-button" type="submit">
                       Create revised credit note (S085)
                     </button>
                   </a>
+                  {% endif %}
                 </div>
               </div>
             </div>

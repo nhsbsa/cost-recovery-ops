@@ -1433,13 +1433,16 @@ router.get([/credit-notes/], function(req, res) {
   const data = req.session.data;
 
   // -----------------------------------------
-  // Treatments-added notification
+  // Treatments-added notifications
   // -----------------------------------------
 
   const showTreatmentsAddedNotification =
     data.creditNoteNotification === 'treatments-added-to-credit-note';
 
-  if (showTreatmentsAddedNotification) {
+  const showRevisedS085Notification =
+    data.creditNoteNotification === 'revised-s085-treatments-added';
+
+  if (showTreatmentsAddedNotification || showRevisedS085Notification) {
     delete data.creditNoteNotification;
   }
 
@@ -1514,7 +1517,8 @@ router.get([/credit-notes/], function(req, res) {
   res.render('version-48/uk-claims/actual-costs/credit-notes', {
     data,
     creditNoteCreated,
-    showTreatmentsAddedNotification
+    showTreatmentsAddedNotification,
+    showRevisedS085Notification
   });
 
 });
@@ -1985,7 +1989,7 @@ router.get([/add-s087-contestation/], function(req, res) {
   // Retrieve and format the date S085 was sent to the member state
   const storedDateS085SentToMS = data['date-s085-sent-to-ms'];
 
-  let dateS085SentToMS = '8 December 2025'; // Default date if not set
+  let dateS085SentToMS = '8 December 2026'; // Default date if not set
 
   if (storedDateS085SentToMS) {
     const [day, month, year] = storedDateS085SentToMS.split('/');
@@ -2600,4 +2604,130 @@ router.post(['/s087-contestation-and-s088-reply/'], function (req, res) {
   );
 });
 
+// Pull through treatments onto the Review revised credit note (S085) screen
+router.get([/review-revised-s085/], function (req, res) {
+  const data = req.session.data;
+
+  const additionalTreatments = data.revisedS085AdditionalTreatments || [];
+  const additionalTreatmentsTotal = Number(data.revisedS085AdditionalTotal || 0);
+
+  // Clear the previous Yes/No selection when returning to the review screen
+  delete data['add-more-treatments-to-revised-s085'];
+
+  res.render('version-48/uk-claims/actual-costs/review-revised-s085', {
+    data,
+    additionalTreatments,
+    additionalTreatmentsTotal
+  });
+});
+
+// Review revised credit note (S085)
+router.post([/review-revised-s085/], function (req, res) {
+  const data = req.session.data;
+
+  data['add-more-treatments-to-revised-s085'] =
+    req.body['add-more-treatments-to-revised-s085'];
+
+  if (data['add-more-treatments-to-revised-s085'] === 'Yes') {
+
+    // Start a separate selection for additional treatments
+    data.revisedS085AdditionalTreatments = [];
+    data.revisedS085AdditionalTreatmentIds = [];
+
+    // Clear any previous creation flag
+    delete data['revised-s085-added'];
+
+    res.redirect('/version-48/uk-claims/actual-costs/add-treatments-to-revised-s085');
+
+  } else {
+
+    data['revised-s085-added'] = 'Yes';
+    data.creditNoteNotification = 'revised-s085-treatments-added';
+
+    res.redirect('/version-48/uk-claims/actual-costs/credit-notes');
+
+  }
+});
+
+// Add additional treatments to revised S085
+router.post([/add-treatments-to-revised-s085/], function (req, res) {
+  const data = req.session.data;
+
+  let selectedIds = req.body.additionalTreatments || [];
+
+  if (!Array.isArray(selectedIds)) {
+    selectedIds = [selectedIds];
+  }
+
+  const availableTreatments = [
+  {
+    id: '559015575',
+    firstName: 'Barbara',
+    lastName: 'Bennett',
+    entitlement: 'EHIC',
+    initialCost: '560.00',
+    previouslyCreditedCost: '0.00',
+    revisedCost: '560.00',
+    agreement: 'TCA'
+  },
+  {
+    id: '559015567',
+    firstName: 'Aspyn',
+    lastName: 'Davies',
+    entitlement: 'EHIC',
+    initialCost: '668.00',
+    previouslyCreditedCost: '0.00',
+    revisedCost: '668.00',
+    agreement: 'TCA'
+  },
+  {
+    id: '559015580',
+    firstName: 'Harry',
+    lastName: 'Hernandez',
+    entitlement: 'EHIC',
+    initialCost: '802.00',
+    previouslyCreditedCost: '0.00',
+    revisedCost: '802.00',
+    agreement: 'TCA'
+  },
+  {
+    id: '559015566',
+    firstName: 'Sandra',
+    lastName: 'Hughes',
+    entitlement: 'EHIC',
+    initialCost: '646.00',
+    previouslyCreditedCost: '0.00',
+    revisedCost: '646.00',
+    agreement: 'TCA'
+  },
+  {
+    id: '559015578',
+    firstName: 'Scott',
+    lastName: 'Hughes',
+    entitlement: 'EHIC',
+    initialCost: '182.00',
+    previouslyCreditedCost: '0.00',
+    revisedCost: '182.00',
+    agreement: 'TCA'
+  }
+];
+
+  // Save additional treatments separately from original S085 treatments
+  data.revisedS085AdditionalTreatments = availableTreatments.filter(
+    treatment => selectedIds.includes(treatment.id)
+  );
+
+  data.revisedS085AdditionalTreatmentIds =
+    data.revisedS085AdditionalTreatments.map(treatment => treatment.id);
+
+  // Calculate the total cost of the additional treatments
+  const additionalTreatmentsTotal =
+    data.revisedS085AdditionalTreatments.reduce((total, treatment) => {
+      return total + Number(treatment.revisedCost);
+    }, 0);
+
+  data.revisedS085AdditionalTotal = additionalTreatmentsTotal.toFixed(2);
+
+  res.redirect('/version-48/uk-claims/actual-costs/review-revised-s085');
+});
 module.exports = router;

@@ -57,34 +57,48 @@ View claim resub
             
 
             
-            {% if showTreatmentsAddedNotification %}
-            <div class="nhsuk-notification-banner nhsuk-notification-banner--success" role="alert" aria-labelledby="nhsuk-notification-banner-title" data-module="nhsuk-notification-banner">
-              <div class="nhsuk-notification-banner__header">
-                <h2 class="nhsuk-notification-banner__title" id="nhsuk-notification-banner-title">
-                  Success
-                </h2>
+            {% if showRevisedS085Notification %}
+              <div class="nhsuk-notification-banner nhsuk-notification-banner--success" role="alert" aria-labelledby="nhsuk-notification-banner-title" data-module="nhsuk-notification-banner">
+                <div class="nhsuk-notification-banner__header">
+                  <h2 class="nhsuk-notification-banner__title" id="nhsuk-notification-banner-title">
+                    Success
+                  </h2>
+                </div>
+                <div class="nhsuk-notification-banner__content">
+                  <h3 class="nhsuk-notification-banner__heading">
+                    Selected treatments added to credit note 8191114
+                  </h3>
+                </div>
               </div>
-              <div class="nhsuk-notification-banner__content">
-                <h3 class="nhsuk-notification-banner__heading">
-                  Selected treatments added to credit note 8191113
-                </h3>
+
+            {% elif showTreatmentsAddedNotification %}
+              <div class="nhsuk-notification-banner nhsuk-notification-banner--success" role="alert" aria-labelledby="nhsuk-notification-banner-title" data-module="nhsuk-notification-banner">
+                <div class="nhsuk-notification-banner__header">
+                  <h2 class="nhsuk-notification-banner__title" id="nhsuk-notification-banner-title">
+                    Success
+                  </h2>
+                </div>
+                <div class="nhsuk-notification-banner__content">
+                  <h3 class="nhsuk-notification-banner__heading">
+                    Selected treatments added to credit note 8191113
+                  </h3>
+                </div>
               </div>
-            </div>
 
             {% elif data['creditNoteStatus'] == 'assigned-for-review' %}
-            <div class="nhsuk-notification-banner nhsuk-notification-banner--success" role="alert" aria-labelledby="nhsuk-notification-banner-title" data-module="nhsuk-notification-banner">
-              <div class="nhsuk-notification-banner__header">
-                <h2 class="nhsuk-notification-banner__title" id="nhsuk-notification-banner-title">
-                  Success
-                </h2>
+              <div class="nhsuk-notification-banner nhsuk-notification-banner--success" role="alert" aria-labelledby="nhsuk-notification-banner-title" data-module="nhsuk-notification-banner">
+                <div class="nhsuk-notification-banner__header">
+                  <h2 class="nhsuk-notification-banner__title" id="nhsuk-notification-banner-title">
+                    Success
+                  </h2>
+                </div>
+                <div class="nhsuk-notification-banner__content">
+                  <h3 class="nhsuk-notification-banner__heading">
+                    Resub assigned for peer review
+                  </h3>
+                  <p>Resub 7824366 has been assigned to nina.evans@nhsbsa.nhs.uk for peer review.</p>
+                </div>
               </div>
-              <div class="nhsuk-notification-banner__content">
-                <h3 class="nhsuk-notification-banner__heading">
-                  Resub assigned for peer review
-                </h3>
-                <p>Resub 7824366 has been assigned to nina.evans@nhsbsa.nhs.uk. for peer review.</p>
-              </div>
-            </div>
             {% endif %}
 
 
@@ -231,6 +245,34 @@ View claim resub
               </thead>
 
               <tbody class="nhsuk-table__body">
+                {% if data['revised-s085-added'] == 'Yes' %}
+                  <tr class="nhsuk-table__row">
+                    <td class="nhsuk-table__cell" data-label="Credit ID">
+                      8191114
+                    </td>
+
+                    <td class="nhsuk-table__cell" data-label="Assigned to">
+                      {% if data['assigned-to-another-co'] == 'yes' %}
+                        nina.evans@nhsbsa.nhs.uk
+                      {% else %}
+                        joe.bloggs@nhsbsa.nhs.uk
+                      {% endif %}
+                    </td>
+
+                    <td class="nhsuk-table__cell" data-label="Assign to me">
+                      <a href="credit-notes?assigned-to-another-co=yes">Assign</a>
+                    </td>
+
+                    <td class="nhsuk-table__cell" data-label="Status">
+                      <strong class="nhsuk-tag nhsuk-tag--grey">To review</strong>
+                    </td>
+
+                    <td class="nhsuk-table__cell" data-label="Action">
+                      <a href="#">View treatments</a>
+                    </td>
+                  </tr>
+                {% endif %}
+
                 <tr class="nhsuk-table__row">
                   <td class="nhsuk-table__cell" data-label="Credit ID">8191113</td>
                   <td class="nhsuk-table__cell" data-label="Assigned to">

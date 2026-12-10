@@ -1,0 +1,271 @@
+
+{% extends 'layout-sidebar.html' %}
+
+{% block pageTitle %}
+Review revised credit note (S085)
+{% endblock %}
+
+{% block content %}
+
+{# Retrieve the S087 status for Elijah #}
+{% set treatmentStatus = (data.s087TreatmentStatuses or {})['Elijah'] or 'Not reviewed' %}
+
+{# Charlie Brooks #}
+{% set charlieTreatmentId = '559015570' %}
+{% set charlieInitialCost = 300.00 %}
+{% set charliePreviouslyCreditedCost = 120.00 %}
+{% set charlieRevisedCost = 120.00 %}
+
+{# Joel Diaz #}
+{% set joelTreatmentId = '559015572' %}
+{% set joelInitialCost = 499.00 %}
+{% set joelPreviouslyCreditedCost = 499.00 %}
+{% set joelRevisedCost = 499.00 %}
+
+{# Elijah Hill #}
+{% set elijahTreatmentId = '559015577' %}
+{% set elijahInitialCost = 55.00 %}
+{% set elijahPreviouslyCreditedCost = 55.00 %}
+{% set elijahContestedCost = 25.00 %}
+
+{% set elijahRevisedCost = elijahPreviouslyCreditedCost %}
+
+{% if treatmentStatus == 'Accepted' %}
+  {% set elijahRevisedCost = elijahPreviouslyCreditedCost - elijahContestedCost %}
+{% endif %}
+
+{# Additional treatments #}
+{% set additionalTreatments = additionalTreatments or [] %}
+{% set additionalTreatmentsTotal = 0 %}
+
+{% for treatment in additionalTreatments %}
+  {% set additionalTreatmentsTotal = additionalTreatmentsTotal + (treatment.revisedCost | float) %}
+{% endfor %}
+
+{# Calculate revised credit note totals #}
+{% set revisedTreatmentsTotal = 3 + (additionalTreatments | length) %}
+
+{% set revisedValuesTotal = charlieRevisedCost + joelRevisedCost + elijahRevisedCost + additionalTreatmentsTotal %}
+
+<div class="nhsBSA-sidebar-container">
+  <div class="nhsBSA-sidebar-wrapper">
+    <div class="nhsBSA-sidebar-content">
+      <div class="nhsuk-width-container-fluid">
+        <div class="nhsuk-main-wrapper" id="maincontent">
+
+          {{ backLink({
+            "href": "javascript:history.go(-1)",
+            "text": "Go back",
+            "classes": "nhsuk-u-margin-bottom-4"
+          }) }}
+
+          <form action="review-revised-s085" method="post">
+
+            <div class="nhsuk-grid-row">
+              <div class="nhsuk-grid-column-two-thirds">
+                <h1 class="nhsuk-heading-xl">
+                  Review revised credit note (S085)
+                </h1>
+
+                <p>
+                  This credit note will contain <b>{{ revisedTreatmentsTotal }}</b> treatments.
+                </p>
+              </div>
+            </div>
+
+            <div class="nhsuk-form-group" id="revisedCreditNoteTreatments-section">
+
+              <table role="table" id="revisedCreditNoteTreatmentsTable" class="nhsuk-table-responsive">
+
+                <thead role="rowgroup" class="nhsuk-table__head">
+                  <tr role="row">
+                    <th scope="col">Treatment ID</th>
+                    <th scope="col">First names</th>
+                    <th scope="col">Last name</th>
+                    <th scope="col">Entitlement</th>
+                    <th scope="col">Initial cost (£)</th>
+                    <th scope="col">Previously credited cost (£)</th>
+                    <th scope="col">Revised cost (£)</th>
+                  </tr>
+                </thead>
+
+                <tbody class="nhsuk-table__body">
+
+                  {# Charlie Brooks #}
+                  <tr class="nhsuk-table__row">
+                    <td class="nhsuk-table__cell" data-label="Treatment ID">
+                      {{ charlieTreatmentId }}
+                    </td>
+                    <td class="nhsuk-table__cell" data-label="First names">
+                      Charlie
+                    </td>
+                    <td class="nhsuk-table__cell" data-label="Last name">
+                      Brooks
+                    </td>
+                    <td class="nhsuk-table__cell" data-label="Entitlement">
+                      EHIC
+                    </td>
+                    <td class="nhsuk-table__cell" data-label="Initial cost (£)">
+                      {{ charlieInitialCost.toFixed(2) }}
+                    </td>
+                    <td class="nhsuk-table__cell" data-label="Previously credited cost (£)">
+                      {{ charliePreviouslyCreditedCost.toFixed(2) }}
+                    </td>
+                    <td class="nhsuk-table__cell" data-label="Revised cost (£)">
+                      {{ charlieRevisedCost.toFixed(2) }}
+                    </td>
+                  </tr>
+
+                  {# Joel Diaz #}
+                  <tr class="nhsuk-table__row">
+                    <td class="nhsuk-table__cell" data-label="Treatment ID">
+                      {{ joelTreatmentId }}
+                    </td>
+                    <td class="nhsuk-table__cell" data-label="First names">
+                      Joel
+                    </td>
+                    <td class="nhsuk-table__cell" data-label="Last name">
+                      Diaz
+                    </td>
+                    <td class="nhsuk-table__cell" data-label="Entitlement">
+                      EHIC
+                    </td>
+                    <td class="nhsuk-table__cell" data-label="Initial cost (£)">
+                      {{ joelInitialCost.toFixed(2) }}
+                    </td>
+                    <td class="nhsuk-table__cell" data-label="Previously credited cost (£)">
+                      {{ joelPreviouslyCreditedCost.toFixed(2) }}
+                    </td>
+                    <td class="nhsuk-table__cell" data-label="Revised cost (£)">
+                      {{ joelRevisedCost.toFixed(2) }}
+                    </td>
+                  </tr>
+
+                  {# Elijah Hill #}
+                  <tr class="nhsuk-table__row">
+                    <td class="nhsuk-table__cell" data-label="Treatment ID">
+                      {{ elijahTreatmentId }}
+                    </td>
+                    <td class="nhsuk-table__cell" data-label="First names">
+                      Elijah
+                    </td>
+                    <td class="nhsuk-table__cell" data-label="Last name">
+                      Hill
+                    </td>
+                    <td class="nhsuk-table__cell" data-label="Entitlement">
+                      EHIC
+                    </td>
+                    <td class="nhsuk-table__cell" data-label="Initial cost (£)">
+                      {{ elijahInitialCost.toFixed(2) }}
+                    </td>
+                    <td class="nhsuk-table__cell" data-label="Previously credited cost (£)">
+                      {{ elijahPreviouslyCreditedCost.toFixed(2) }}
+                    </td>
+                    <td class="nhsuk-table__cell" data-label="Revised cost (£)">
+                      {{ elijahRevisedCost.toFixed(2) }}
+                    </td>
+                  </tr>
+
+                  {# Add any additional treatments to table #}
+                  {% for treatment in additionalTreatments %}
+                    <tr role="row" class="nhsuk-table__row">
+
+                      <td role="cell" class="nhsuk-table__cell" data-label="Treatment ID">
+                        {{ treatment.id }}
+                      </td>
+                      <td role="cell" class="nhsuk-table__cell" data-label="First names">
+                        {{ treatment.firstName }}
+                      </td>
+                      <td role="cell" class="nhsuk-table__cell" data-label="Last name">
+                        {{ treatment.lastName }}
+                      </td>
+                      <td role="cell" class="nhsuk-table__cell" data-label="Entitlement">
+                        {{ treatment.entitlement }}
+                      </td>
+                      <td role="cell" class="nhsuk-table__cell" data-label="Initial cost (£)">
+                        {{ treatment.initialCost }}
+                      </td>
+                      <td role="cell" class="nhsuk-table__cell" data-label="Previously credited cost (£)">
+                        {{ treatment.previouslyCreditedCost }}
+                      </td>
+                      <td role="cell" class="nhsuk-table__cell" data-label="Revised cost (£)">
+                        {{ treatment.revisedCost }}
+                      </td>
+
+                    </tr>
+                  {% endfor %}
+
+                </tbody>
+
+                <tfoot>
+                  <tr>
+                    <th colspan="6" scope="row" class="nhsuk-table__header">
+                      Total revised credit note
+                    </th>
+                    <td class="nhsuk-table__cell">
+                      <strong>£{{ revisedValuesTotal.toFixed(2) }}</strong>
+                    </td>
+                  </tr>
+                </tfoot>
+
+              </table>
+            </div>
+
+            <div class="nhsuk-form-group">
+              <fieldset class="nhsuk-fieldset">
+                <legend class="nhsuk-fieldset__legend nhsuk-fieldset__legend--m">
+                  Do you want to add more treatments to this credit note?
+                </legend>
+
+                <div class="nhsuk-radios" data-module="nhsuk-radios">
+
+                  <div class="nhsuk-radios__item">
+                    <input
+                      class="nhsuk-radios__input"
+                      id="add-more-treatments-to-revised-s085-yes"
+                      name="add-more-treatments-to-revised-s085"
+                      type="radio"
+                      value="Yes"
+                      {% if data['add-more-treatments-to-revised-s085'] == 'Yes' %}checked{% endif %}
+                      required
+                    >
+                    <label
+                      class="nhsuk-label nhsuk-radios__label"
+                      for="add-more-treatments-to-revised-s085-yes">
+                      Yes
+                    </label>
+                  </div>
+
+                  <div class="nhsuk-radios__item">
+                    <input
+                      class="nhsuk-radios__input"
+                      id="add-more-treatments-to-revised-s085-no"
+                      name="add-more-treatments-to-revised-s085"
+                      type="radio"
+                      value="No"
+                      {% if data['add-more-treatments-to-revised-s085'] == 'No' %}checked{% endif %}
+                    >
+                    <label
+                      class="nhsuk-label nhsuk-radios__label"
+                      for="add-more-treatments-to-revised-s085-no">
+                      No
+                    </label>
+                  </div>
+
+                </div>
+              </fieldset>
+            </div>
+
+            <button class="nhsuk-button nhsuk-button--primary" type="submit" id="continue-button">
+              Continue
+            </button>
+
+          </form>
+
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
