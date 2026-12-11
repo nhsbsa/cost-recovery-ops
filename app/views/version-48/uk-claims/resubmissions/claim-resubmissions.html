@@ -55,8 +55,6 @@ UK claim ID 123456 - Resubmissions
           <div class="nhsuk-main-wrapper" id="maincontent">
 
             
-
-            
             {% if data['resubStatus'] == 'invoices-added-to-resub' %}
             <div class="nhsuk-notification-banner nhsuk-notification-banner--success" role="alert" aria-labelledby="nhsuk-notification-banner-title" data-module="nhsuk-notification-banner">
               <div class="nhsuk-notification-banner__header">
@@ -74,8 +72,6 @@ UK claim ID 123456 - Resubmissions
             {% endif %}
 
 
-
-            
             <div class="nhsuk-grid-row">
               <div class="nhsuk-grid-column-full">
                 <div style="display: flex; justify-content: space-between; align-items: center;">
@@ -83,7 +79,7 @@ UK claim ID 123456 - Resubmissions
                     Claim ID 123456 - Resubmissions for<br>
                     S1/S072 Article 63, 2.b - Mixed ages
                   </h1>
-                  <a href="create-new-resubmission">
+                  <a href="enter-date-s102-received">
                     <button class="nhsuk-button" type="submit">
                       Create new resubmission
                     </button>
@@ -230,15 +226,11 @@ UK claim ID 123456 - Resubmissions
                     <td class="nhsuk-table__cell" data-label="Resubmission ID">0000002</td>
 
                     <td class="nhsuk-table__cell" data-label="Deadline to reply">
-                      {% if data['new-resub-deadline'] %}
-                        {{ data['new-resub-deadline'] }}
-                      {% else %}
-                        -
-                      {% endif %}
+                      10/12/2027
                     </td>
 
                     <td class="nhsuk-table__cell" data-label="Assigned to">
-                      {% if data['add-invoices-to-resub'] == 'yes' %}
+                      {% if data.resubStatus == 'invoices-added-to-resub' or data.resubStatus == 'resubmission-sent-to-dh' or data.resubStatus == 'resubmission-completed' %}
                         joe.bloggs@nhsbsa.nhs.uk
                       {% else %}
                         -
@@ -270,11 +262,8 @@ UK claim ID 123456 - Resubmissions
                     <td class="nhsuk-table__cell" data-label="Action">
                       {% if data.resubStatus in ['resubmission-completed', 'resubmission-sent-to-dh', 'ready-to-send', 'documents-to-be-generated'] %}
                         <a href="invoices-within-resubmission">View invoices</a>
-                      {% elif data['add-invoices-to-resub'] == 'yes' %}
+                      {% elif data.resubStatus in ['invoices-added-to-resub'] %}
                         <a href="invoices-within-resubmission">Review invoices</a>
-                      {% else %}
-                        <a href="add-invoices-to-resubmission">Add invoices</a> or
-                        <a href="edit-resubmission-details">Change resubmission details</a>
                       {% endif %}
                     </td>
                   </tr>

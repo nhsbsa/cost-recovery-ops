@@ -122,7 +122,66 @@ router.get([/resubmission-summary/], function(req, res) {
 });
 
 
+// Create new resubmission (import S102 XML)
+router.post([/enter-date-s102-received/], function(req, res) {
 
+  const data = req.session.data;
+
+  // Date S102 received
+  const day = req.body['date-s102-received-day'];
+  const month = req.body['date-s102-received-month'];
+  const year = req.body['date-s102-received-year'];
+
+  // Save date in DD/MM/YYYY format
+  if (day && month && year) {
+    data['date-s102-received'] = `${day}/${month}/${year}`;
+  } else {
+    data['date-s102-received'] = '10/12/2026';
+  }
+
+  // Redirect to upload S102 XML
+  res.redirect('/version-48/uk-claims/resubmissions/upload-s102');
+
+});
+
+// Upload the S102 XML file
+router.post([/upload-s102/], function(req, res) {
+
+  // Redirect to check the uploaded file is correct
+  res.redirect('/version-48/uk-claims/resubmissions/check-s102-upload');
+});
+
+// Check the uploaded file is correct
+router.post([/check-s102-upload/], function(req, res) {
+
+  // Redirect to Uploading screen
+  res.redirect('/version-48/uk-claims/resubmissions/pause-uploading-s102-invoices');
+});
+
+// Uploading contested invoices from the S102 XML file
+router.post([/pause-uploading-s102-invoices/], function(req, res) {
+
+  // Redirect to Uploading screen
+  res.redirect('/version-48/uk-claims/resubmissions/confirm-s102-contested-invoices');
+});
+
+// Check the contested invoices match those in RINA
+router.post([/confirm-s102-contested-invoices/], function(req, res) {
+
+  // Redirect to Confirmation resubmission created screen
+  res.redirect('/version-48/uk-claims/resubmissions/cya-s102-contested-invoices');
+});
+
+// Check the contested invoices match those in RINA
+router.post([/cya-s102-contested-invoices/], function(req, res) {
+
+  // Conditional flag to track resubmission
+  req.session.data['create-new-resub'] = 'yes';
+  req.session.data.resubStatus = 'invoices-added-to-resub';
+
+  // Redirect to Confirmation resubmission created screen
+  res.redirect('/version-48/uk-claims/resubmissions/confirmation-resubmission-created');
+});
 
 // Create new resubmission
 router.post([/create-new-resubmission/], function(req, res) {
