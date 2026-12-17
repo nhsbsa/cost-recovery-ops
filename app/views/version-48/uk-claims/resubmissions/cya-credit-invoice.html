@@ -1,0 +1,151 @@
+{% extends 'layout-sidebar.html' %}
+
+{% block pageTitle %}
+Check your answers before adding this invoice to the S105 credit note
+{% endblock %}
+
+{% block content %}
+
+{# Identify the selected invoice #}
+{% set invoiceId = invoice.invoiceId %}
+{% set invoiceDetails = (data.averageCostCreditedInvoiceDetails or {})[invoiceId] or {} %}
+
+{# Retrieve the user's answers #}
+{% set partialCredit = invoiceDetails['partially-credit-invoice'] or 'No' %}
+{% set reason = invoiceDetails['reason-for-crediting-invoice'] or 'Not entered' %}
+
+{# Original invoice details #}
+{% set currentMonths = invoice.currentMonths %}
+{% set currentAccountingPeriod = invoice.currentAccountingPeriod %}
+
+{# Determine the accounting period and months being credited #}
+{% if partialCredit == 'Yes' %}
+  {% set monthsToCredit = invoiceDetails['total-number-of-months-to-credit'] or '3' %}
+  {% set accountingPeriodToCredit = invoiceDetails['accounting-period-to-credit'] or '06/02/2025 - 30/04/2025' %}
+{% else %}
+  {% set monthsToCredit = currentMonths %}
+  {% set accountingPeriodToCredit = currentAccountingPeriod %}
+{% endif %}
+
+{# Retrieve the reason for crediting, with a default for accessing prototype outside of journey #}
+{% set reason = invoiceDetails['reason-for-crediting-invoice'] or 'Reason for crediting invoice explained here.' %}
+
+<div class="nhsBSA-sidebar-container">
+  <div class="nhsBSA-sidebar-wrapper">
+    <div class="nhsBSA-sidebar-content">
+      <div class="nhsuk-width-container-fluid">
+        <div class="nhsuk-main-wrapper" id="maincontent">
+
+          {{ backLink({
+            "href": "javascript:history.go(-1)",
+            "text": "Go back",
+            "classes": "nhsuk-u-margin-bottom-4"
+          }) }}
+
+          <div class="nhsuk-grid-row">
+            <div class="nhsuk-grid-column-two-thirds">
+
+              <h1 class="nhsuk-heading-xl">
+                Check your answers before adding this invoice to the S105 credit note
+              </h1>
+
+              <form action="cya-credit-invoice" method="post">
+
+                <input type="hidden" name="invoice-id" value="{{ invoiceId }}">
+
+                <h2 class="nhsuk-heading-m">Current invoice details</h2>
+
+                <dl class="nhsuk-summary-list">
+
+                  <!--div class="nhsuk-summary-list__row">
+                    <dt class="nhsuk-summary-list__key">Invoice number</dt>
+                    <dd class="nhsuk-summary-list__value">{{ invoice.invoiceId }}</dd>
+                  </div>
+
+                  <div class="nhsuk-summary-list__row">
+                    <dt class="nhsuk-summary-list__key">Name</dt>
+                    <dd class="nhsuk-summary-list__value">{{ invoice.firstName }} {{ invoice.lastName }}</dd>
+                  </div-->
+
+                  <div class="nhsuk-summary-list__row">
+                    <dt class="nhsuk-summary-list__key">Current accounting period</dt>
+                    <dd class="nhsuk-summary-list__value">{{ currentAccountingPeriod }}</dd>
+                  </div>
+
+                  <div class="nhsuk-summary-list__row">
+                    <dt class="nhsuk-summary-list__key">Current number of months</dt>
+                    <dd class="nhsuk-summary-list__value">{{ currentMonths }}</dd>
+                  </div>
+
+                </dl>
+
+                <h2 class="nhsuk-heading-m">Credit details</h2>
+
+                <dl class="nhsuk-summary-list">
+
+                  <div class="nhsuk-summary-list__row">
+                    <dt class="nhsuk-summary-list__key">Partial credit of invoice</dt>
+                    <dd class="nhsuk-summary-list__value">{{ partialCredit }}</dd>
+                    <dd class="nhsuk-summary-list__actions">
+                      <a href="partially-credit-invoice?invoice-id={{ invoiceId }}">
+                        Change<span class="nhsuk-u-visually-hidden"> whether to partially credit the invoice</span>
+                      </a>
+                    </dd>
+                  </div>
+
+                  <div class="nhsuk-summary-list__row">
+                    <dt class="nhsuk-summary-list__key">Accounting period to be credited</dt>
+                    <dd class="nhsuk-summary-list__value">{{ accountingPeriodToCredit }}</dd>
+                    <dd class="nhsuk-summary-list__actions">
+                      {% if partialCredit == 'Yes' %}
+                      <a href="enter-months-to-credit?invoice-id={{ invoiceId }}">
+                        Change<span class="nhsuk-u-visually-hidden"> accounting period to be credited</span>
+                      </a>
+                      {% endif %}
+                    </dd>
+                  </div>
+
+                  <div class="nhsuk-summary-list__row">
+                    <dt class="nhsuk-summary-list__key">Number of months to be credited</dt>
+                    <dd class="nhsuk-summary-list__value">{{ monthsToCredit }}</dd>
+                    <dd class="nhsuk-summary-list__actions">
+                      {% if partialCredit == 'Yes' %}
+                      <a href="enter-months-to-credit?invoice-id={{ invoiceId }}">
+                        Change<span class="nhsuk-u-visually-hidden"> accounting period to be credited</span>
+                      </a>
+                      {% endif %}
+                    </dd>
+                  </div>
+
+                  <div class="nhsuk-summary-list__row">
+                    <dt class="nhsuk-summary-list__key">Reason for crediting invoice</dt>
+                    <dd class="nhsuk-summary-list__value">{{ reason }}</dd>
+                    <dd class="nhsuk-summary-list__actions">
+                      <a href="reason-for-crediting-invoice?invoice-id={{ invoiceId }}">
+                        Change<span class="nhsuk-u-visually-hidden"> reason for crediting invoice</span>
+                      </a>
+                    </dd>
+                  </div>
+
+                </dl>
+
+                <button class="nhsuk-button nhsuk-button--primary" type="submit">
+                  Save and continue
+                </button>
+
+                <p>
+                  <a href="credit-note-invoice?invoice-id={{ invoiceId }}">Cancel</a>
+                </p>
+
+              </form>
+
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}

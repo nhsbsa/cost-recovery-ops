@@ -1,0 +1,370 @@
+<!-- Use this page as the index for your project -->
+
+<!-- ADDING CUSTOM CSS - Add your custom CSS or Sass in /app/assets/sass/main.scss -->
+
+<!-- Extends the layout from /views/layout.html -->
+{% extends 'layout-sidebar.html' %}
+<!-- 
+  In /views/layout.html you can:
+    - change the header and footer 
+    - add custom CSS and JavaScript
+-->
+
+<!-- Set the page title inside the pageTitle block -->
+{% block pageTitle %}
+Confirm you want to add these invoices to the credit note (S105)
+{% endblock %}
+
+<!-- Breadcrumb goes inside the beforeContent block -->
+{% block beforeContent %}
+<!--start breadcrumb-->
+<nav class="nhsuk-breadcrumb" aria-label="Breadcrumb">
+  <div class="nhsuk-width-container-fluid">
+    <div class="nhsuk-grid-row">
+      <div class="nhsuk-grid-column-full">
+
+        <ol class="nhsuk-breadcrumb__list">
+          <li class="nhsuk-breadcrumb__list-item">
+            <a class="nhsuk-breadcrumb__link" href="../uk-claims-search-average-cost">UK claims (Average cost search)</a>
+          </li>
+          <li class="nhsuk-breadcrumb__list-item">
+            <a class="nhsuk-breadcrumb__link" href="../uk-claims-search-results-found">Search results</a>
+          </li>
+          <li class="nhsuk-breadcrumb__list-item">View Claim ID (Invoices)</li>
+        </ol>
+      </div>
+    </div>
+
+    <a class="nhsuk-back-link" href="uk-claims-search-results">
+      <span class="nhsuk-u-visually-hidden">Back to </span>
+      Search results
+    </a>
+
+  </div>
+</nav>
+<!--end breadcrumb-->
+{% endblock %}
+
+<!-- Your page content goes inside the content block -->
+<!-- More info and code for the page layout can be found at https://beta.nhs.uk/service-manual/styles-components-patterns/layout -->
+{% block content %}
+<div class="nhsBSA-sidebar-container">
+    <div class="nhsBSA-sidebar-wrapper">
+      <div class="nhsBSA-sidebar-content">
+        <div class="nhsuk-width-container-fluid">
+          <div class="nhsuk-main-wrapper" id="maincontent">
+
+            <form action="confirm-invoices-added-to-credit-note" method="post">
+
+            
+              <div class="nhsuk-grid-row">
+                <div class="nhsuk-grid-column-two-thirds">
+                  <h1 class="nhsuk-heading-xl" style="margin-bottom: 20px;">
+                    Confirm you want to add these invoices to the credit note (S105)
+                  </h1>
+                </div>
+              
+                <div class="nhsuk-grid-column-one-third" style="display: flex; justify-content: flex-end; align-items: flex-start;">
+                  <div style="display: flex; gap: 20px; flex-wrap: wrap;">
+                    <button class="nhsuk-button nhsuk-button--primary" type="submit" id="confirm-button">
+                      Confirm
+                    </button>
+                    <a href="/version-48/uk-claims/resubmissions/add-invoices-to-credit-note">
+                      <button class="nhsuk-button nhsuk-button--secondary" type="button" id="add-more-invoices-button">
+                        Add more invoices
+                      </button>
+                    </a>
+                  </div>
+                </div>
+              </div>
+              
+              
+
+              <p id="invoices-summary">This credit note will contain <b><span id="invoicesTotal">0</span></b> invoices totalling <b><span id="monthsTotal">0</span></b>  months</b>.</p>
+
+              <div id="selected-invoice-inputs"></div>
+              
+              <!-- Inset text shown if no invoices -->
+              <div id="no-invoices-message" class="nhsuk-inset-text" style="display:none;">
+                <span class="nhsuk-u-visually-hidden">Information: </span>
+                <p>You have removed all invoices from this resubmission shell. To continue, add more invoices.</p>
+              </div>
+              
+
+                <div class="nhsuk-form-group" id="invoices-section">
+                  <table role="table" id="invoicesTable" class="nhsuk-table-responsive">
+                    <thead role="rowgroup" class="nhsuk-table__head" id="invoices">
+                      <tr role="row">
+                        <th role="columnheader" scope="col">Invoice ID</th>
+                        <th role="columnheader" scope="col">First names</th>
+                        <th role="columnheader" scope="col">Last name</th>
+                        <th role="columnheader" scope="col">Months</th>
+                        <th role="columnheader" scope="col">Accounting period</th>
+                        <th role="columnheader" scope="col">Action</th>
+                      </tr>
+                    </thead>
+                    <tbody class="nhsuk-table__body"></tbody>
+                  </table>
+                </div>
+              
+                <!-- Pagination starts -->
+                <nav class="nav" role="navigation" aria-label="Pagination" id="pagination">
+                  <ul class="pagination">
+                    <li class="pagination__item">
+                      <a class="pagination__link current" href="#" aria-current="true">1</a>
+                    </li>
+                  </ul>
+                  <div class="pagination__summary navigation-mobile">Showing 1 - 2 of 2 invoices</div>
+                </nav>
+                <!-- Pagination ends -->
+
+              </form>
+              
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+</div>
+{% endblock %}
+
+{
+{% block pageScripts %}
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  const addMoreInvoicesBtn = document.getElementById("add-more-invoices-button");
+  const tbody = document.querySelector(".nhsuk-table__body");
+  const invoicesSection = document.getElementById("invoices-section");
+  const noInvoicesMessage = document.getElementById("no-invoices-message");
+  const confirmButton = document.getElementById("confirm-button");
+  const invoicesTotalEl = document.getElementById("invoicesTotal");
+  const monthsTotalEl = document.getElementById("monthsTotal");
+  const pagination = document.getElementById("pagination");
+  const inputsContainer = document.getElementById("selected-invoice-inputs");
+
+  // Load selected invoices from sessionStorage.
+  // Do not create dummy invoices if none have been selected.
+  let selectedInvoices = [];
+
+  try {
+    selectedInvoices = JSON.parse(sessionStorage.getItem("selectedInvoices")) || [];
+  } catch (error) {
+    selectedInvoices = [];
+  }
+
+  // Ensure selectedInvoices is an array.
+  if (!Array.isArray(selectedInvoices)) {
+    selectedInvoices = [];
+  }
+
+  // --- Utility: count months for an invoice ---
+  function getMonthsCount(invoice) {
+    if (!invoice || !invoice.months) return 0;
+
+    const str = Array.isArray(invoice.months)
+      ? invoice.months.join("\n")
+      : String(invoice.months);
+
+    const lines = str.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+
+    function numberForLabel(label) {
+      for (const line of lines) {
+        const match = line.match(new RegExp(label + "\\s*:\\s*(\\d+)", "i"));
+        if (match) return parseInt(match[1], 10);
+      }
+      return null;
+    }
+
+    const remaining = numberForLabel("Remaining");
+    if (remaining !== null) return remaining;
+
+    for (const line of lines) {
+      if (/^Remaining\s*:\s*(fully withdrawn|withdrawn|none|n\/a)$/i.test(line)) {
+        return 0;
+      }
+    }
+
+    const claimed = numberForLabel("Claimed");
+    if (claimed !== null) return claimed;
+
+    // Fallback for plain numeric values, such as "6" or "7".
+    const numeric = lines
+      .map(line => parseInt(line, 10))
+      .filter(number => !isNaN(number));
+
+    if (numeric.length) {
+      return numeric.reduce((total, number) => total + number, 0);
+    }
+
+    return 0;
+  }
+
+  // --- Helper: escape HTML ---
+  function escapeHtml(value) {
+    if (value === undefined || value === null) return "";
+
+    return String(value).replace(/[&<>"']/g, function (character) {
+      return {
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+      }[character];
+    });
+  }
+
+  // --- Render invoices ---
+  function renderInvoices() {
+    if (!tbody) return;
+
+    tbody.innerHTML = "";
+
+    if (!selectedInvoices.length) {
+      if (invoicesSection) invoicesSection.style.display = "none";
+      if (pagination) pagination.style.display = "none";
+      if (noInvoicesMessage) noInvoicesMessage.style.display = "block";
+
+      if (invoicesTotalEl) invoicesTotalEl.textContent = "0";
+      if (monthsTotalEl) monthsTotalEl.textContent = "0";
+
+      if (confirmButton) {
+        confirmButton.disabled = true;
+        confirmButton.classList.add("nhsuk-button--disabled");
+      }
+
+      if (addMoreInvoicesBtn) {
+        addMoreInvoicesBtn.textContent = "Add more invoices";
+        addMoreInvoicesBtn.classList.remove("nhsuk-button--primary");
+        addMoreInvoicesBtn.classList.add("nhsuk-button--secondary");
+      }
+
+      return;
+    }
+
+    if (invoicesSection) invoicesSection.style.display = "";
+    if (pagination) pagination.style.display = "";
+    if (noInvoicesMessage) noInvoicesMessage.style.display = "none";
+
+    if (invoicesTotalEl) {
+      invoicesTotalEl.textContent = selectedInvoices.length;
+    }
+
+    let totalMonths = 0;
+
+    selectedInvoices.forEach(invoice => {
+      const tr = document.createElement("tr");
+      tr.dataset.id = invoice.id;
+
+      const monthsHtml = Array.isArray(invoice.months)
+        ? invoice.months.map(escapeHtml).join("<br>")
+        : escapeHtml(invoice.months || "").replace(/\r?\n/g, "<br>");
+
+      const periodHtml = Array.isArray(invoice.period)
+        ? invoice.period.map(escapeHtml).join("<br>")
+        : escapeHtml(invoice.period || "").replace(/\r?\n/g, "<br>");
+
+      tr.innerHTML = `
+        <td>${escapeHtml(invoice.id)}</td>
+        <td>${escapeHtml(invoice.firstName)}</td>
+        <td>${escapeHtml(invoice.lastName)}</td>
+        <td>${monthsHtml}</td>
+        <td>${periodHtml}</td>
+        <td>
+          <a href="#"
+             class="nhsuk-link remove-invoice"
+             data-id="${escapeHtml(invoice.id)}"
+             aria-label="Remove invoice ${escapeHtml(invoice.id)}">
+            Remove
+          </a>
+        </td>
+      `;
+
+      tbody.appendChild(tr);
+
+      totalMonths += getMonthsCount(invoice);
+    });
+
+    if (monthsTotalEl) {
+      monthsTotalEl.textContent = totalMonths;
+    }
+
+    if (confirmButton) {
+      confirmButton.disabled = false;
+      confirmButton.classList.remove("nhsuk-button--disabled");
+    }
+
+    if (addMoreInvoicesBtn) {
+      addMoreInvoicesBtn.textContent = "Add more invoices";
+      addMoreInvoicesBtn.classList.remove("nhsuk-button--primary");
+      addMoreInvoicesBtn.classList.add("nhsuk-button--secondary");
+    }
+  }
+
+  // --- Remove invoice handler ---
+  if (tbody) {
+    tbody.addEventListener("click", function (event) {
+      const removeButton = event.target.closest(".remove-invoice");
+
+      if (!removeButton) return;
+
+      event.preventDefault();
+
+      const id = removeButton.dataset.id;
+      if (!id) return;
+
+      selectedInvoices = selectedInvoices.filter(invoice =>
+        String(invoice.id) !== String(id)
+      );
+
+      sessionStorage.setItem(
+        "selectedInvoices",
+        JSON.stringify(selectedInvoices)
+      );
+
+      renderInvoices();
+    });
+  }
+
+  // --- Form submission ---
+  const form = document.querySelector(
+    'form[action="confirm-invoices-added-to-credit-note"]'
+  );
+
+  if (form) {
+    form.addEventListener("submit", function (event) {
+      if (!selectedInvoices.length) {
+        event.preventDefault();
+        alert("You have removed all invoices. To continue, add invoices to the credit note.");
+        return;
+      }
+
+      if (!inputsContainer) {
+        event.preventDefault();
+        console.error("The selected-invoice-inputs container could not be found.");
+        return;
+      }
+
+      // Remove previously generated hidden inputs.
+      inputsContainer.innerHTML = "";
+
+      // Submit the current invoice IDs to Express.
+      selectedInvoices.forEach(invoice => {
+        const input = document.createElement("input");
+
+        input.type = "hidden";
+        input.name = "selectedInvoices";
+        input.value = invoice.id;
+
+        inputsContainer.appendChild(input);
+      });
+    });
+  }
+
+  // Initial render.
+  renderInvoices();
+});
+</script>
+
+{% endblock %}

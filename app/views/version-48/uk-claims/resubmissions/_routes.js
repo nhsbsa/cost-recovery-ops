@@ -38,6 +38,116 @@ function allInvoicesHaveStatus(statuses, expectedCount) {
          Object.values(statuses).every(status => status !== '');
 }
 
+// Calculate the Average Cost claim running total
+function calculateAverageCostClaimRunningTotal(data) {
+
+  const originalInvoiceCount = 50;
+  const originalMonthsClaimed = 500;
+  const existingWithdrawnMonths = 6;
+
+  const invoiceStatuses =
+    data.averageCostInvoiceStatuses || {};
+
+  const invoiceDetails =
+    data.averageCostCreditedInvoiceDetails || {};
+
+  const contestationDetails =
+    data.averageCostContestationDetails || {};
+
+  let invoicesCredited = 0;
+  let grossMonthsCredited = 0;
+  let acceptedContestedMonths = 0;
+  let netMonthsCredited = 0;
+
+  Object.keys(invoiceStatuses).forEach(invoiceId => {
+
+    if (invoiceStatuses[invoiceId] !== 'Credited') {
+      return;
+    }
+
+    const details = invoiceDetails[invoiceId] || {};
+    const contestation = contestationDetails[invoiceId] || {};
+
+    let monthsCredited = 0;
+
+    const partialCredit = String(
+      details['partially-credit-invoice'] || ''
+    ).trim().toLowerCase();
+
+    if (partialCredit === 'yes') {
+
+      monthsCredited = Number(
+        details['total-number-of-months-to-credit']
+      ) || 0;
+
+    } else {
+
+      const invoice = averageCostInvoiceRecords.find(
+        item => String(item.invoiceId) === String(invoiceId)
+      );
+
+      monthsCredited = invoice
+        ? Number(invoice.currentMonths) || 0
+        : 0;
+    }
+
+    const acceptedMonths =
+      contestation.decision === 'Accepted'
+        ? Number(contestation.contestedMonths) || 0
+        : 0;
+
+    const netMonths = Math.max(
+      0,
+      monthsCredited - acceptedMonths
+    );
+
+    if (netMonths > 0) {
+      invoicesCredited++;
+    }
+
+    grossMonthsCredited += monthsCredited;
+    acceptedContestedMonths += acceptedMonths;
+    netMonthsCredited += netMonths;
+
+  });
+
+  return {
+    originalInvoiceCount,
+    originalMonthsClaimed,
+    existingWithdrawnMonths,
+    invoicesCredited,
+    grossMonthsCredited,
+    acceptedContestedMonths,
+    totalMonthsCredited: netMonthsCredited,
+
+    remainingInvoiceCount: Math.max(
+      0,
+      originalInvoiceCount - invoicesCredited
+    ),
+
+    remainingMonths: Math.max(
+      0,
+      originalMonthsClaimed -
+      existingWithdrawnMonths -
+      netMonthsCredited
+    )
+  };
+}
+
+// View Average Cost claim summary
+router.get([/claim-summary/], function(req, res) {
+
+  const data = req.session.data;
+
+  const runningTotal =
+    calculateAverageCostClaimRunningTotal(data);
+
+  res.render('version-48/uk-claims/resubmissions/claim-summary', {
+    data: data,
+    runningTotal: runningTotal
+  });
+
+});
 
 router.get([/resubmission-summary/], function(req, res) {
   const data = req.session.data;
@@ -1812,4 +1922,1200 @@ router.post('/view-a65-contestation', function (req, res) {
 router.get('/view-a65-contestation/', function (req, res) {
   res.render('version-48/uk-claims/resubmissions/view-a65-contestation');
 });
+
+
+
+
+// ///////////////////////////////////////////
+// Average Cost Credit Notes
+// ///////////////////////////////////////////
+
+// Invoices used by the Average Cost Credit Note journey
+const averageCostInvoiceRecords = [
+  {
+    invoiceId: '394829',
+    entitlementId: '1029292',
+    personRecordId: '2982824',
+    firstName: 'Madeline',
+    lastName: 'Fay',
+    currentMonths: 7,
+    currentAccountingPeriod: '06/02/2025 - 31/08/2025'
+  },
+  {
+    invoiceId: '384211',
+    entitlementId: '2929201',
+    personRecordId: '4282892',
+    firstName: 'Alexander',
+    lastName: 'James',
+    currentMonths: 7,
+    currentAccountingPeriod: '01/01/2025 - 29/07/2025'
+  }
+];
+
+// Default invoice used when a screen is viewed independently
+const defaultAverageCostInvoiceId = '394829';
+
+// Find an invoice, defaulting to Madeline Fay if no valid ID is supplied
+function getAverageCostInvoice(data, invoiceId) {
+
+  const requestedInvoiceId = String(
+    invoiceId || data['invoice-id'] || defaultAverageCostInvoiceId
+  );
+
+  let invoice = averageCostInvoiceRecords.find(record =>
+    record.invoiceId === requestedInvoiceId
+  );
+
+  // Fall back to Madeline Fay if the invoice ID is missing or invalid
+  if (!invoice) {
+    invoice = averageCostInvoiceRecords.find(record =>
+      record.invoiceId === defaultAverageCostInvoiceId
+    );
+  }
+
+  // Keep the session in sync with the invoice being viewed
+  data['invoice-id'] = invoice.invoiceId;
+
+  return invoice;
+}
+
+// Create a notification for the Average Cost credit note
+function setAverageCostInvoiceNotification(data, invoice, status) {
+
+  let title = 'Update complete';
+  let message = '';
+
+  if (status === 'Credited') {
+    title = 'Invoice credited';
+    message = `Invoice ${invoice.invoiceId} marked as credited`;
+  }
+
+  if (status === 'Contested') {
+    title = 'Invoice contested';
+    message = `Invoice ${invoice.invoiceId} marked as contested`;
+  }
+
+  if (status === 'S105 generated') {
+    title = 'Success';
+    message = 'S105 generated';
+  }
+  
+
+  if (status === 'Invoices added') {
+    title = 'Success';
+    message = 'S105 generated';
+  }
+
+  data.averageCostCreditNoteNotification = {
+    status: status,
+    title: title,
+    message: message
+  };
+
+}
+
+// Calculate Average Cost credit note summary
+function calculateAverageCostCreditNoteSummary(data) {
+
+  const selectedInvoiceIds = (data.averageCostSelectedInvoiceIds || [])
+    .map(String);
+
+  const selectedInvoices = averageCostInvoiceRecords.filter(invoice =>
+    selectedInvoiceIds.includes(String(invoice.invoiceId))
+  );
+
+  // Number of invoices included in the credit note
+  const totalInvoiceCount = selectedInvoices.length;
+
+  // Original number of months added to the credit note
+  const totalCurrentMonths = selectedInvoices.reduce((total, invoice) => {
+    return total + Number(invoice.currentMonths || 0);
+  }, 0);
+
+  // Retrieve invoice statuses and saved credit details
+  const invoiceStatuses = data.averageCostInvoiceStatuses || {};
+  const creditedInvoiceDetails =
+    data.averageCostCreditedInvoiceDetails || {};
+
+  // Check whether at least one invoice has been credited
+  const hasCreditedInvoice = selectedInvoices.some(invoice =>
+    invoiceStatuses[String(invoice.invoiceId)] === 'Credited'
+  );
+
+  // Calculate the total number of months actually credited
+  const totalCreditedMonths = selectedInvoices.reduce((total, invoice) => {
+
+  const invoiceId = String(invoice.invoiceId);
+
+  // Only include invoices marked as Credited
+  if (invoiceStatuses[invoiceId] !== 'Credited') {
+    return total;
+  }
+
+  const details = creditedInvoiceDetails[invoiceId] || {};
+  const partialCredit = details['partially-credit-invoice'];
+
+  // No means the full invoice is credited
+  if (partialCredit === 'No') {
+    return total + Number(invoice.currentMonths || 0);
+  }
+
+  const savedMonths = details['total-number-of-months-to-credit'];
+
+  // Use the saved number of months for a partial credit
+  if (
+    savedMonths !== undefined &&
+    savedMonths !== '' &&
+    Number.isFinite(Number(savedMonths))
+  ) {
+    return total + Number(savedMonths);
+  }
+
+  // Fallback for Madeline where no credit details were entered
+  if (invoiceId === '394829') {
+    return total + 3;
+  }
+
+  return total + Number(invoice.currentMonths || 0);
+
+}, 0);
+
+  return {
+    selectedInvoices,
+    totalInvoiceCount,
+    totalCurrentMonths,
+    totalCreditedMonths,
+    hasCreditedInvoice
+  };
+
+}
+
+
+
+// View Average Cost credit note summary
+router.get([/credit-note-summary/], function(req, res) {
+
+  const data = req.session.data;
+
+  // Recalculate the summary using the latest invoice statuses
+  const summary = calculateAverageCostCreditNoteSummary(data);
+
+  // Keep the totals available in the session
+  data.averageCostTotalInvoiceCount = summary.totalInvoiceCount;
+  data.averageCostTotalCurrentMonths = summary.totalCurrentMonths;
+  data.averageCostTotalCreditedMonths = summary.totalCreditedMonths;
+
+  // Default the summary to read-only when first opened
+  if (data['credit-note-summary-editing'] === undefined) {
+    data['credit-note-summary-editing'] = 'no';
+}
+
+  res.render(
+    'version-48/uk-claims/resubmissions/credit-note-summary',
+    {
+      data: data,
+      totalInvoicesCount: summary.totalInvoiceCount,
+      totalMonthsAdded: summary.totalCurrentMonths,
+      totalMonthsCredited: summary.totalCreditedMonths,
+      hasCreditedInvoice: summary.hasCreditedInvoice
+    }
+  );
+
+});
+
+// Edit and save credit note summary
+router.post([/credit-note-summary/], function (req, res) {
+  const data = req.session.data;
+
+  if (data.action === 'editCreditNoteSummary') {
+
+    // Enable the summary fields for editing
+    data['credit-note-summary-editing'] = 'yes';
+
+  } else if (data.action === 'saveCreditNoteSummary') {
+
+    // Combine the S105 sent date into DD/MM/YYYY format
+    const sentDay = data['date-s105-sent-to-ms-day'] || '';
+    const sentMonth = data['date-s105-sent-to-ms-month'] || '';
+    const sentYear = data['date-s105-sent-to-ms-year'] || '';
+
+    if (sentDay && sentMonth && sentYear) {
+      data['date-s105-sent-to-ms'] = `${sentDay}/${sentMonth}/${sentYear}`;
+    }
+
+    // Combine the S105 delivered date into DD/MM/YYYY format
+    const deliveredDay = data['date-s105-delivered-to-ms-day'] || '';
+    const deliveredMonth = data['date-s105-delivered-to-ms-month'] || '';
+    const deliveredYear = data['date-s105-delivered-to-ms-year'] || '';
+
+    if (deliveredDay && deliveredMonth && deliveredYear) {
+      data['date-s105-delivered-to-ms'] = `${deliveredDay}/${deliveredMonth}/${deliveredYear}`;
+    }
+
+    // Disable editing after saving
+    data['credit-note-summary-editing'] = 'no';
+
+  }
+
+  res.redirect('credit-note-summary');
+});
+
+
+// View Average Cost credit notes
+router.get([/credit-notes/], function(req, res) {
+
+  const data = req.session.data;
+
+  // Determine credit note status
+  if (data.averageCostCreditNoteCreated === 'yes') {
+
+    const summary = calculateAverageCostCreditNoteSummary(data);
+
+    const s105Generated =
+      String(data['s105-generated'] || '').toLowerCase() === 'yes';
+
+    const s105SentToMS =
+      data['date-s105-sent-to-ms'] &&
+      data['s105-sent-to-ms-by'] &&
+      String(data['s105-sent-to-ms-by']).trim() !== '';
+
+    if (s105SentToMS) {
+
+      data.averageCostCreditNoteStatus = 'credit-note-sent-to-ms';
+
+    } else if (s105Generated) {
+
+      data.averageCostCreditNoteStatus = 'credit-note-ready-to-send';
+
+    } else if (summary.hasCreditedInvoice) {
+
+      data.averageCostCreditNoteStatus = 'credit-note-in-progress';
+
+    } else {
+
+      data.averageCostCreditNoteStatus = 'to-review';
+
+    }
+
+  }
+
+
+  // Check whether the credit note has just been created
+  const showInvoicesAddedNotification =
+    data.averageCostCreditNoteNotification &&
+    data.averageCostCreditNoteNotification.status === 'Invoices added';
+
+  // Remove the notification after retrieving it
+  if (showInvoicesAddedNotification) {
+    delete data.averageCostCreditNoteNotification;
+  }
+
+  res.render(
+    'version-48/uk-claims/resubmissions/credit-notes',
+    {
+      data: data,
+      showInvoicesAddedNotification: showInvoicesAddedNotification,
+      notification: showInvoicesAddedNotification
+        ? {
+            title: 'Success',
+            message: 'Selected invoices added to credit note.'
+          }
+        : null
+    }
+  );
+
+});
+
+// Add invoices to Average Cost credit note
+router.post([/add-invoices-to-credit-note/], function(req, res) {
+
+  const data = req.session.data;
+
+  // Retrieve selected invoice IDs
+  let selectedInvoiceIds = req.body.selectedInvoices || [];
+
+  if (!Array.isArray(selectedInvoiceIds)) {
+    selectedInvoiceIds = [selectedInvoiceIds];
+  }
+
+  // Remove duplicates and validate invoice IDs
+  selectedInvoiceIds = [...new Set(selectedInvoiceIds.map(String))].filter(id =>
+    averageCostInvoiceRecords.some(invoice => invoice.invoiceId === id)
+  );
+
+  // Store selected invoices
+  data.averageCostSelectedInvoiceIds = selectedInvoiceIds;
+
+  // Calculate invoice totals
+  const summary = calculateAverageCostCreditNoteSummary(data);
+
+  data.averageCostTotalInvoiceCount = summary.totalInvoiceCount;
+  data.averageCostTotalCurrentMonths = summary.totalCurrentMonths;
+
+  // Continue to confirmation page
+  return res.redirect(
+    '/version-48/uk-claims/resubmissions/confirm-invoices-added-to-credit-note'
+  );
+
+});
+
+
+// Confirm invoices added to Average Cost credit note (S105)
+router.post([/confirm-invoices-added-to-credit-note/], function(req, res) {
+
+  const data = req.session.data;
+
+  // Retrieve selected invoice IDs
+  let selectedInvoiceIds = req.body.selectedInvoices || [];
+
+  if (!Array.isArray(selectedInvoiceIds)) {
+    selectedInvoiceIds = [selectedInvoiceIds];
+  }
+
+  // Remove duplicates and validate invoice IDs
+  selectedInvoiceIds = [...new Set(selectedInvoiceIds.map(String))].filter(id =>
+    averageCostInvoiceRecords.some(invoice => invoice.invoiceId === id)
+  );
+
+  // Store selected invoices
+  data.averageCostSelectedInvoiceIds = selectedInvoiceIds;
+
+  // Calculate invoice totals
+  const summary = calculateAverageCostCreditNoteSummary(data);
+
+  // Return to invoice selection if no invoices have been selected
+  if (summary.totalInvoiceCount === 0) {
+    return res.redirect(
+      '/version-48/uk-claims/resubmissions/add-invoices-to-credit-note'
+    );
+  }
+
+  // Store credit note totals
+  data.averageCostTotalInvoiceCount = summary.totalInvoiceCount;
+  data.averageCostTotalCurrentMonths = summary.totalCurrentMonths;
+
+  // Mark the S105 credit note as created
+  data.averageCostCreditNoteCreated = 'yes';
+  data.averageCostCreditNoteStatus = 'invoices-added-to-credit-note';
+
+  // Show the credit note created notification
+  data.showInvoicesAddedNotification = true;
+
+  // Redirect to Credit notes
+  return res.redirect(
+    '/version-48/uk-claims/resubmissions/credit-notes'
+  );
+
+});
+
+
+// Invoices included in credit note
+router.get([/invoices-within-credit-note/], function(req, res) {
+
+  const data = req.session.data;
+  const notification = data.averageCostCreditNoteNotification;
+
+  // Clear notification after retrieving it
+  delete data.averageCostCreditNoteNotification;
+
+  const summary = calculateAverageCostCreditNoteSummary(data);
+
+  data.averageCostTotalInvoiceCount = summary.totalInvoiceCount;
+  data.averageCostTotalCurrentMonths = summary.totalCurrentMonths;
+
+  // -----------------------------------------
+  // Date helper functions
+  // -----------------------------------------
+
+  function parseDate(value) {
+
+    if (!value) return null;
+
+    const parts = String(value).trim().split(/[/-]/);
+
+    if (parts.length !== 3) return null;
+
+    let day;
+    let month;
+    let year;
+
+    if (parts[0].length === 4) {
+      year = Number(parts[0]);
+      month = Number(parts[1]);
+      day = Number(parts[2]);
+    } else {
+      day = Number(parts[0]);
+      month = Number(parts[1]);
+      year = Number(parts[2]);
+    }
+
+    const date = new Date(year, month - 1, day);
+
+    if (
+      date.getFullYear() !== year ||
+      date.getMonth() !== month - 1 ||
+      date.getDate() !== day
+    ) {
+      return null;
+    }
+
+    return date;
+  }
+
+  function formatDate(date) {
+
+    if (!date || isNaN(date.getTime())) return '';
+
+    const day = String(date.getDate()).padStart(2, '0');
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const year = date.getFullYear();
+
+    return `${day}/${month}/${year}`;
+  }
+
+  function addOneDay(date) {
+
+    const result = new Date(date);
+    result.setDate(result.getDate() + 1);
+
+    return result;
+  }
+
+  function addMonths(date, months) {
+
+    const result = new Date(date);
+    const originalDay = result.getDate();
+
+    result.setDate(1);
+    result.setMonth(result.getMonth() + months);
+
+    const lastDayOfMonth = new Date(
+      result.getFullYear(),
+      result.getMonth() + 1,
+      0
+    ).getDate();
+
+    result.setDate(Math.min(originalDay, lastDayOfMonth));
+
+    return result;
+  }
+
+  function getSavedDate(details, fieldName) {
+
+    // First try the combined date
+    const combinedDate = parseDate(details[fieldName]);
+
+    if (combinedDate) {
+      return combinedDate;
+    }
+
+    // Otherwise use the individual date fields
+    const day = details[`${fieldName}-day`];
+    const month = details[`${fieldName}-month`];
+    const year = details[`${fieldName}-year`];
+
+    if (!day || !month || !year) {
+      return null;
+    }
+
+    return parseDate(
+      `${String(day).padStart(2, '0')}/${String(month).padStart(2, '0')}/${year}`
+    );
+  }
+
+  // -----------------------------------------
+  // Retrieve invoice statuses and details
+  // -----------------------------------------
+
+  const invoiceStatuses =
+    data.averageCostInvoiceStatuses || {};
+
+  const creditedInvoiceDetails =
+    data.averageCostCreditedInvoiceDetails || {};
+
+  // -----------------------------------------
+  // Build invoice list
+  // -----------------------------------------
+
+  const invoices = summary.selectedInvoices.map(invoice => {
+
+    const invoiceId = String(invoice.invoiceId);
+
+    const status = invoiceStatuses[invoiceId] || '';
+
+    const creditDetails =
+      creditedInvoiceDetails[invoiceId] || {};
+
+    const invoiceWithDetails = {
+      ...invoice,
+      status: status
+    };
+
+    // Only display Previous and Remaining
+    // once the invoice has been marked Credited
+    if (status === 'Credited') {
+
+      // -----------------------------------------
+      // Previous values
+      // -----------------------------------------
+
+      const previousMonths =
+        Number(invoice.currentMonths) || 0;
+
+      invoiceWithDetails.previousMonths = previousMonths;
+
+      invoiceWithDetails.previousAccountingPeriod =
+        invoice.currentAccountingPeriod;
+
+      // -----------------------------------------
+      // Retrieve saved credit details
+      // -----------------------------------------
+
+      const partialCreditAnswer = String(
+        creditDetails['partially-credit-invoice'] || ''
+      ).trim().toLowerCase();
+
+      const creditedMonthsValue =
+        creditDetails['total-number-of-months-to-credit'];
+
+      const creditedMonths = Number(creditedMonthsValue);
+
+      const creditedStartDate = getSavedDate(
+        creditDetails,
+        'start-date-accounting-period-to-credit'
+      );
+
+      const creditedEndDate = getSavedDate(
+        creditDetails,
+        'end-date-accounting-period-to-credit'
+      );
+
+      // -----------------------------------------
+      // Partial credit
+      // -----------------------------------------
+
+      const hasEnteredCreditDetails =
+        partialCreditAnswer === 'yes' &&
+        creditedMonthsValue !== undefined &&
+        creditedMonthsValue !== '' &&
+        Number.isFinite(creditedMonths) &&
+        creditedMonths > 0;
+
+      if (hasEnteredCreditDetails) {
+
+        // Calculate remaining months
+        const remainingMonths = Math.max(
+          0,
+          previousMonths - creditedMonths
+        );
+
+        invoiceWithDetails.remainingMonths =
+          remainingMonths;
+
+        // Get original accounting period
+        const originalPeriodParts =
+          invoice.currentAccountingPeriod.split(' - ');
+
+        const originalStartDate =
+          originalPeriodParts.length === 2
+            ? parseDate(originalPeriodParts[0])
+            : null;
+
+        const originalEndDate =
+          originalPeriodParts.length === 2
+            ? parseDate(originalPeriodParts[1])
+            : null;
+
+        // Use entered dates where available.
+        // If the end date is missing, calculate it
+        // using the original start date and months credited.
+        let effectiveCreditEndDate = creditedEndDate;
+
+        if (!effectiveCreditEndDate && originalStartDate) {
+
+          const creditStartDate =
+            creditedStartDate || originalStartDate;
+
+          effectiveCreditEndDate = addMonths(
+            creditStartDate,
+            creditedMonths
+          );
+
+          effectiveCreditEndDate.setDate(
+            effectiveCreditEndDate.getDate() - 1
+          );
+
+        }
+
+        // -----------------------------------------
+        // Remaining accounting period
+        // -----------------------------------------
+
+        if (remainingMonths === 0) {
+
+          invoiceWithDetails.remainingAccountingPeriod =
+            'Fully credited';
+
+        } else if (
+          effectiveCreditEndDate &&
+          originalEndDate
+        ) {
+
+          const remainingStartDate = addOneDay(
+            effectiveCreditEndDate
+          );
+
+          invoiceWithDetails.remainingAccountingPeriod =
+            remainingStartDate <= originalEndDate
+              ? `${formatDate(remainingStartDate)} - ${formatDate(originalEndDate)}`
+              : 'Fully credited';
+
+        } else {
+
+          invoiceWithDetails.remainingAccountingPeriod =
+            'Not available';
+
+        }
+
+        // Keep the credited period available if needed
+        invoiceWithDetails.creditedAccountingPeriod =
+          creditedStartDate && creditedEndDate
+            ? `${formatDate(creditedStartDate)} - ${formatDate(creditedEndDate)}`
+            : creditDetails['accounting-period-to-credit'] || '';
+
+      }
+
+      // -----------------------------------------
+      // Full credit
+      // -----------------------------------------
+
+      else if (partialCreditAnswer === 'no') {
+
+        invoiceWithDetails.remainingMonths = 0;
+
+        invoiceWithDetails.remainingAccountingPeriod =
+          'Fully credited';
+
+      }
+
+      // -----------------------------------------
+      // No credit details entered
+      // -----------------------------------------
+
+      else {
+
+        // Madeline's prototype default
+        if (invoiceId === '394829') {
+
+          invoiceWithDetails.remainingMonths = 4;
+
+          invoiceWithDetails.remainingAccountingPeriod =
+            '01/05/2025 - 31/08/2025';
+
+        } else {
+
+          invoiceWithDetails.remainingMonths = 0;
+
+          invoiceWithDetails.remainingAccountingPeriod =
+            'Fully credited';
+
+        }
+
+      }
+
+    }
+
+    return invoiceWithDetails;
+
+  });
+
+  // -----------------------------------------
+  // Check whether all invoices are credited
+  // -----------------------------------------
+
+  const allInvoicesCredited =
+    invoices.length > 0 &&
+    invoices.every(invoice => invoice.status === 'Credited');
+
+  // -----------------------------------------
+  // Render page
+  // -----------------------------------------
+
+  res.render(
+    'version-48/uk-claims/resubmissions/invoices-within-credit-note',
+    {
+      data,
+      notification,
+      invoices,
+      allInvoicesCredited
+    }
+  );
+
+});
+
+
+// View individual invoice details
+router.get([/credit-note-invoice/], function(req, res) {
+
+  const data = req.session.data;
+
+  const invoice = getAverageCostInvoice(
+    data,
+    req.query['invoice-id']
+  );
+
+  res.render(
+    'version-48/uk-claims/resubmissions/credit-note-invoice',
+    {
+      data: data,
+      invoice: invoice
+    }
+  );
+
+});
+
+
+// Do you want to partially credit the invoice?
+router.post([/partially-credit-invoice/], function(req, res) {
+
+  const data = req.session.data;
+
+  const invoice = getAverageCostInvoice(
+    data,
+    req.body['invoice-id'] || data['invoice-id']
+  );
+
+  const invoiceId = String(invoice.invoiceId);
+
+  data.averageCostCreditedInvoiceDetails =
+    data.averageCostCreditedInvoiceDetails || {};
+
+  data.averageCostCreditedInvoiceDetails[invoiceId] =
+    data.averageCostCreditedInvoiceDetails[invoiceId] || {};
+
+  const invoiceDetails =
+    data.averageCostCreditedInvoiceDetails[invoiceId];
+
+  const answer = String(
+    req.body['partially-credit-invoice'] || ''
+  );
+
+  invoiceDetails['partially-credit-invoice'] = answer;
+
+  // Keep the current invoice ID in the session
+  data['invoice-id'] = invoiceId;
+
+  if (answer === 'Yes') {
+
+    return res.redirect(
+      '/version-48/uk-claims/resubmissions/enter-months-to-credit'
+    );
+
+  }
+
+  // No means the entire invoice is being credited.
+  // Clear any previously entered partial-credit values.
+  delete invoiceDetails['total-number-of-months-to-credit'];
+  delete invoiceDetails['start-date-accounting-period-to-credit-day'];
+  delete invoiceDetails['start-date-accounting-period-to-credit-month'];
+  delete invoiceDetails['start-date-accounting-period-to-credit-year'];
+  delete invoiceDetails['end-date-accounting-period-to-credit-day'];
+  delete invoiceDetails['end-date-accounting-period-to-credit-month'];
+  delete invoiceDetails['end-date-accounting-period-to-credit-year'];
+  delete invoiceDetails['start-date-accounting-period-to-credit'];
+  delete invoiceDetails['end-date-accounting-period-to-credit'];
+  delete invoiceDetails['accounting-period-to-credit'];
+
+  return res.redirect(
+    '/version-48/uk-claims/resubmissions/reason-for-crediting-invoice'
+  );
+
+});
+
+
+// Enter accounting period and months to credit
+router.get([/enter-months-to-credit/], function(req, res) {
+
+  const data = req.session.data;
+
+  const invoice = getAverageCostInvoice(
+    data,
+    req.query['invoice-id'] || data['invoice-id']
+  );
+
+  const invoiceId = String(invoice.invoiceId);
+
+  data.averageCostCreditedInvoiceDetails =
+    data.averageCostCreditedInvoiceDetails || {};
+
+  const invoiceDetails =
+    data.averageCostCreditedInvoiceDetails[invoiceId] || {};
+
+  // Restore previously entered values into the session
+  data['total-number-of-months-to-credit'] =
+    invoiceDetails['total-number-of-months-to-credit'] || '';
+
+  data['start-date-accounting-period-to-credit-day'] =
+    invoiceDetails['start-date-accounting-period-to-credit-day'] || '';
+
+  data['start-date-accounting-period-to-credit-month'] =
+    invoiceDetails['start-date-accounting-period-to-credit-month'] || '';
+
+  data['start-date-accounting-period-to-credit-year'] =
+    invoiceDetails['start-date-accounting-period-to-credit-year'] || '';
+
+  data['end-date-accounting-period-to-credit-day'] =
+    invoiceDetails['end-date-accounting-period-to-credit-day'] || '';
+
+  data['end-date-accounting-period-to-credit-month'] =
+    invoiceDetails['end-date-accounting-period-to-credit-month'] || '';
+
+  data['end-date-accounting-period-to-credit-year'] =
+    invoiceDetails['end-date-accounting-period-to-credit-year'] || '';
+
+  res.render(
+    'version-48/uk-claims/resubmissions/enter-months-to-credit',
+    {
+      data: data,
+      invoice: invoice
+    }
+  );
+
+});
+
+
+// Save accounting period and months to credit
+router.post([/enter-months-to-credit/], function(req, res) {
+
+  const data = req.session.data;
+
+  const invoice = getAverageCostInvoice(
+    data,
+    req.body['invoice-id'] || data['invoice-id']
+  );
+
+  const invoiceId = String(invoice.invoiceId);
+
+  data['invoice-id'] = invoiceId;
+
+  data.averageCostCreditedInvoiceDetails =
+    data.averageCostCreditedInvoiceDetails || {};
+
+  data.averageCostCreditedInvoiceDetails[invoiceId] =
+    data.averageCostCreditedInvoiceDetails[invoiceId] || {};
+
+  const invoiceDetails =
+    data.averageCostCreditedInvoiceDetails[invoiceId];
+
+  // Read submitted values, falling back to session data
+  function getValue(key) {
+    if (
+      req.body[key] !== undefined &&
+      req.body[key] !== ''
+    ) {
+      return String(req.body[key]);
+    }
+
+    if (
+      data[key] !== undefined &&
+      data[key] !== ''
+    ) {
+      return String(data[key]);
+    }
+
+    return '';
+  }
+
+  // -----------------------------------------
+  // Number of months to credit
+  // -----------------------------------------
+
+  const totalMonths = getValue(
+    'total-number-of-months-to-credit'
+  );
+
+  invoiceDetails['total-number-of-months-to-credit'] =
+    totalMonths;
+
+  // -----------------------------------------
+  // Start date
+  // -----------------------------------------
+
+  const startDay = getValue(
+    'start-date-accounting-period-to-credit-day'
+  );
+
+  const startMonth = getValue(
+    'start-date-accounting-period-to-credit-month'
+  );
+
+  const startYear = getValue(
+    'start-date-accounting-period-to-credit-year'
+  );
+
+  invoiceDetails['start-date-accounting-period-to-credit-day'] =
+    startDay;
+
+  invoiceDetails['start-date-accounting-period-to-credit-month'] =
+    startMonth;
+
+  invoiceDetails['start-date-accounting-period-to-credit-year'] =
+    startYear;
+
+  const startDate =
+    startDay && startMonth && startYear
+      ? `${startDay.padStart(2, '0')}/${startMonth.padStart(2, '0')}/${startYear}`
+      : '';
+
+  invoiceDetails['start-date-accounting-period-to-credit'] =
+    startDate;
+
+  // -----------------------------------------
+  // End date
+  // -----------------------------------------
+
+  const endDay = getValue(
+    'end-date-accounting-period-to-credit-day'
+  );
+
+  const endMonth = getValue(
+    'end-date-accounting-period-to-credit-month'
+  );
+
+  const endYear = getValue(
+    'end-date-accounting-period-to-credit-year'
+  );
+
+  invoiceDetails['end-date-accounting-period-to-credit-day'] =
+    endDay;
+
+  invoiceDetails['end-date-accounting-period-to-credit-month'] =
+    endMonth;
+
+  invoiceDetails['end-date-accounting-period-to-credit-year'] =
+    endYear;
+
+  const endDate =
+    endDay && endMonth && endYear
+      ? `${endDay.padStart(2, '0')}/${endMonth.padStart(2, '0')}/${endYear}`
+      : '';
+
+  invoiceDetails['end-date-accounting-period-to-credit'] =
+    endDate;
+
+  // -----------------------------------------
+  // Complete accounting period
+  // -----------------------------------------
+
+  invoiceDetails['accounting-period-to-credit'] =
+    startDate && endDate
+      ? `${startDate} - ${endDate}`
+      : '';
+
+  return res.redirect(
+    '/version-48/uk-claims/resubmissions/reason-for-crediting-invoice'
+  );
+
+});
+
+
+// Enter reason for crediting Average Cost invoice
+router.get([/reason-for-crediting-invoice/], function(req, res) {
+
+  const data = req.session.data;
+
+  const invoice = getAverageCostInvoice(data);
+
+  const invoiceId = invoice.invoiceId;
+
+  // Retrieve saved details for this invoice
+  data.averageCostCreditedInvoiceDetails = data.averageCostCreditedInvoiceDetails || {};
+
+  data.averageCostCreditedInvoiceDetails[invoiceId] = data.averageCostCreditedInvoiceDetails[invoiceId] || {};
+
+  const invoiceDetails = data.averageCostCreditedInvoiceDetails[invoiceId];
+
+  // Determine which accounting period and months to display
+  let accountingPeriodToCredit = invoice.currentAccountingPeriod;
+  let monthsToCredit = invoice.currentMonths;
+
+  if (invoiceDetails['partially-credit-invoice'] === 'Yes') {
+
+    accountingPeriodToCredit =
+      invoiceDetails['accounting-period-to-credit'] || '06/02/2025 - 30/04/2025';
+
+    monthsToCredit =
+      invoiceDetails['total-number-of-months-to-credit'] || '3';
+
+  }
+
+  // Pass the calculated values to the template
+  res.render(
+    'version-48/uk-claims/resubmissions/reason-for-crediting-invoice',
+    {
+      data: data,
+      invoice: invoice,
+      accountingPeriodToCredit: accountingPeriodToCredit,
+      monthsToCredit: monthsToCredit
+    }
+  );
+
+});
+
+
+// Save reason for crediting Average Cost invoice
+router.post([/reason-for-crediting-invoice/], function(req, res) {
+
+  const data = req.session.data;
+
+  const invoice = getAverageCostInvoice(
+    data,
+    req.body['invoice-id']
+  );
+
+  const invoiceId = invoice.invoiceId;
+
+  data.averageCostCreditedInvoiceDetails = data.averageCostCreditedInvoiceDetails || {};
+
+  data.averageCostCreditedInvoiceDetails[invoiceId] = data.averageCostCreditedInvoiceDetails[invoiceId] || {};
+
+  const invoiceDetails = data.averageCostCreditedInvoiceDetails[invoiceId];
+
+  invoiceDetails['reason-for-crediting-invoice'] = req.body['reason-for-crediting-invoice'] || '';
+
+  res.redirect(
+    '/version-48/uk-claims/resubmissions/cya-credit-invoice'
+  );
+
+});
+
+// Pull through the input data onto the Average Cost CYA screen
+router.get([/cya-credit-invoice/], function(req, res) {
+
+  const data = req.session.data;
+
+  const invoice = getAverageCostInvoice(
+    data,
+    req.query['invoice-id'] || data['invoice-id']
+  );
+
+  const invoiceId = String(invoice.invoiceId);
+
+  data.averageCostCreditedInvoiceDetails =
+    data.averageCostCreditedInvoiceDetails || {};
+
+  const invoiceDetails =
+    data.averageCostCreditedInvoiceDetails[invoiceId] || {};
+
+  const partialCredit =
+    invoiceDetails['partially-credit-invoice'] || 'No';
+
+  let accountingPeriodToCredit =
+    invoice.currentAccountingPeriod;
+
+  let monthsToCredit = invoice.currentMonths;
+
+  if (partialCredit === 'Yes') {
+
+    accountingPeriodToCredit =
+      invoiceDetails['accounting-period-to-credit'] || '';
+
+    monthsToCredit =
+      invoiceDetails['total-number-of-months-to-credit'] || '';
+
+  }
+
+  res.render(
+    'version-48/uk-claims/resubmissions/cya-credit-invoice',
+    {
+      data,
+      invoice,
+      accountingPeriodToCredit,
+      monthsToCredit
+    }
+  );
+
+});
+
+
+// Save CYA answers and mark the Average Cost invoice as credited
+router.post([/cya-credit-invoice/], function(req, res) {
+
+  const data = req.session.data;
+
+  const invoice = getAverageCostInvoice(
+    data,
+    req.body['invoice-id'] || data['invoice-id']
+  );
+
+  const invoiceId = String(invoice.invoiceId);
+
+  data['invoice-id'] = invoiceId;
+
+  data.averageCostCreditedInvoiceDetails =
+    data.averageCostCreditedInvoiceDetails || {};
+
+  data.averageCostCreditedInvoiceDetails[invoiceId] =
+    data.averageCostCreditedInvoiceDetails[invoiceId] || {};
+
+  const invoiceDetails =
+    data.averageCostCreditedInvoiceDetails[invoiceId];
+
+  // Save reason if supplied
+  invoiceDetails['reason-for-crediting-invoice'] =
+    req.body['reason-for-crediting-invoice'] ||
+    invoiceDetails['reason-for-crediting-invoice'] ||
+    '';
+
+  // Mark the correct invoice as credited
+  data.averageCostInvoiceStatuses =
+    data.averageCostInvoiceStatuses || {};
+
+  data.averageCostInvoiceStatuses[invoiceId] = 'Credited';
+
+  // Create notification
+  setAverageCostInvoiceNotification(
+    data,
+    invoice,
+    'Credited'
+  );
+
+  return res.redirect(
+    '/version-48/uk-claims/resubmissions/invoices-within-credit-note'
+  );
+
+});
+
+
+// Generate S105
+router.post([/generate-s105/], function (req, res) {
+
+  const data = req.session.data;
+  const summary = calculateAverageCostCreditNoteSummary(data);
+
+  const allInvoicesCredited =
+    summary.selectedInvoices.length > 0 &&
+    summary.selectedInvoices.every(invoice =>
+      data.averageCostInvoiceStatuses &&
+      data.averageCostInvoiceStatuses[invoice.invoiceId] === 'Credited'
+    );
+
+  if (allInvoicesCredited) {
+  data['s105-generated'] = 'Yes';
+
+  data.averageCostCreditNoteNotification = {
+    status: 'S105 generated',
+    title: 'Success',
+    message: 'S105 generated',
+    description: 'Download the S105 XML file from the Credit note documents tab to import into RINA.'
+  };
+}
+
+  res.redirect('/version-48/uk-claims/resubmissions/invoices-within-credit-note');
+
+});
+
+
+
+
 module.exports = router;

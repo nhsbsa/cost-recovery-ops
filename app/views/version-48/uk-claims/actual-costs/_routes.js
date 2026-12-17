@@ -1637,10 +1637,6 @@ router.post([/partially-credit-treatment-cost/], function (req, res) {
     treatment => treatment.firstName === treatmentName
   );
 
-  if (!treatment) {
-    return res.status(404).send('Treatment record not found');
-  }
-
   // Create or retrieve the individual treatment details
   data.creditedTreatmentDetails = data.creditedTreatmentDetails || {};
   data.creditedTreatmentDetails[treatmentName] =

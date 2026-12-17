@@ -1,0 +1,315 @@
+
+{% extends 'layout-sidebar.html' %}
+
+{% block pageTitle %}
+Invoices included in this credit note
+{% endblock %}
+
+{% block beforeContent %}
+<nav class="nhsuk-breadcrumb" aria-label="Breadcrumb">
+  <div class="nhsuk-width-container-fluid">
+    <div class="nhsuk-grid-row">
+      <div class="nhsuk-grid-column-full">
+        <ol class="nhsuk-breadcrumb__list">
+          <li class="nhsuk-breadcrumb__list-item">
+            <a class="nhsuk-breadcrumb__link" href="../uk-claims-search-average-cost">
+              UK claims (Average cost search)
+            </a>
+          </li>
+          <li class="nhsuk-breadcrumb__list-item">
+            <a class="nhsuk-breadcrumb__link" href="../uk-claims-search-results-found">
+              Search results
+            </a>
+          </li>
+          <li class="nhsuk-breadcrumb__list-item">
+            <a class="nhsuk-breadcrumb__link" href="credit-notes">
+              View Claim ID (Credit notes)
+            </a>
+          </li>
+          <li class="nhsuk-breadcrumb__list-item">
+            View Credit note ID (Invoices included)
+          </li>
+        </ol>
+      </div>
+    </div>
+
+    <a class="nhsuk-back-link" href="credit-notes">
+      <span class="nhsuk-u-visually-hidden">Back to </span>
+      View Claim ID (Credit notes)
+    </a>
+  </div>
+</nav>
+{% endblock %}
+
+
+{% block content %}
+
+<div class="nhsBSA-sidebar-container">
+  <div class="nhsBSA-sidebar-wrapper">
+    <div class="nhsBSA-sidebar-content">
+      <div class="nhsuk-width-container-fluid">
+        <div class="nhsuk-main-wrapper" id="maincontent">
+
+          
+          {% if notification %}
+
+            {% if notification.status == 'Credited' or notification.status == 'Accepted' or notification.status == 'S105 generated' %}
+              {% set notificationClass = 'nhsuk-notification-banner--success' %}
+            {% else %}
+              {% set notificationClass = '' %}
+            {% endif %}
+
+            <div class="nhsuk-notification-banner {{ notificationClass }}"
+                role="alert"
+                aria-labelledby="nhsuk-notification-banner-title"
+                data-module="nhsuk-notification-banner">
+
+              <div class="nhsuk-notification-banner__header">
+                <h2 class="nhsuk-notification-banner__title" id="nhsuk-notification-banner-title">
+                  {% if notification.status == 'Rejected' or notification.status == 'Accepted' or notification.status == 'Contested' %}
+                    Success
+                  {% else %}
+                    Success
+                  {% endif %}
+                </h2>
+              </div>
+
+              <div class="nhsuk-notification-banner__content">
+                <h3 class="nhsuk-notification-banner__heading">
+                  {{ notification.message }}
+                </h3>
+
+                {% if notification.status == 'S105 generated' %}
+                  <p>Download the S105 XML file from the Credit note documents tab to import into RINA.</p>
+                {% endif %}
+              </div>
+
+            </div>
+          {% endif %}
+
+
+
+          <div class="nhsuk-grid-row">
+            <div class="nhsuk-grid-column-full">
+
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+
+                <div>
+                  <h1 class="nhsuk-heading-l" style="margin-bottom:20px;">
+                    Claim ID 123456 - Credit note ID 1114811<br>
+                    Invoices included in this credit note
+                  </h1>
+                </div>
+
+                {% if allInvoicesCredited and data['s105-generated'] != 'Yes' %}
+                  <form action="generate-s105" method="post">
+                    <button class="nhsuk-button" type="submit">
+                      Generate S105
+                    </button>
+                  </form>
+                {% endif %}
+
+              </div>
+            </div>
+          </div>
+
+
+          <nav class="nhsuk-secondary-navigation" aria-label="Primary navigation" style="background-color:#f0f4f5;">
+            <ul class="nhsuk-secondary-navigation__list">
+
+              <li class="nhsuk-secondary-navigation__item">
+                <a class="nhsuk-secondary-navigation__link" aria-current="page" href="invoices-within-credit-note">
+                  Invoices included
+                </a>
+                <span class="nhsuk-u-visually-hidden">
+                  View the invoices included in credit note 1114811
+                </span>
+              </li>
+
+              <li class="nhsuk-secondary-navigation__item">
+                <a class="nhsuk-secondary-navigation__link" href="s107-contestations">
+                  S107 credit note contestations
+                </a>
+                <span class="nhsuk-u-visually-hidden">
+                  View the S107 credit note contestations within credit note 1114811
+                </span>
+              </li>
+
+              <li class="nhsuk-secondary-navigation__item">
+                <a class="nhsuk-secondary-navigation__link" href="credit-note-documents">
+                  Credit note documents
+                </a>
+                <span class="nhsuk-u-visually-hidden">
+                  View the documents within credit note 1114811
+                </span>
+              </li>
+
+              <li class="nhsuk-secondary-navigation__item">
+                <a class="nhsuk-secondary-navigation__link" href="credit-note-summary">
+                  Credit note summary
+                </a>
+                <span class="nhsuk-u-visually-hidden">
+                  View the summary for credit note 1114811
+                </span>
+              </li>
+
+              <li class="nhsuk-secondary-navigation__item">
+                <a class="nhsuk-secondary-navigation__link" href="credit-note-history">
+                  Credit note history
+                </a>
+                <span class="nhsuk-u-visually-hidden">
+                  View the history of credit note 1114811
+                </span>
+              </li>
+
+            </ul>
+          </nav>
+
+          <hr style="border-bottom:1px solid #ccc; margin:0">
+
+          <br><br>
+
+
+          {# Search invoices #}
+          <div class="nhsuk-grid-row">
+            <div class="nhsuk-grid-column-two-thirds">
+
+              <div class="nhsuk-hint">
+                Search for an invoice using the invoice ID number or a person's last name.
+                Search for multiple invoices by separating each invoice ID number with a comma.
+                For example, 394829, 384211
+              </div>
+
+              <div class="nhsuk-search-input-button">
+                <input class="nhsuk-search__input-invoices nhsuk-input nhsuk-input--width-30" id="filterSearchClaimInvoices" name="filterSearchClaimInvoices" type="search" autocomplete="off" value="">
+
+                <button class="nhsuk-button nhsuk-button--small" data-module="nhsuk-button" type="button">
+                  Search
+                </button>
+              </div>
+
+            </div>
+          </div>
+
+          <br>
+
+          <form action="invoices-within-credit-note" method="post">
+
+
+          {% set showStatusColumn = false %}
+
+          {% for invoice in invoices %}
+            {% if invoice.status == 'Credited' %}
+              {% set showStatusColumn = true %}
+            {% endif %}
+          {% endfor %}
+
+          {# Invoice table #}
+          <table role="table" id="invoicesTable" class="nhsuk-table-responsive">
+
+            <thead role="rowgroup" class="nhsuk-table__head">
+              <tr role="row">
+                <th scope="col">Invoice ID</th>
+                <th scope="col">First names</th>
+                <th scope="col">Last name</th>
+                <th scope="col">Months</th>
+                <th scope="col">Accounting period</th>
+                {% if showStatusColumn %}
+                  <th scope="col">Status</th>
+                {% endif %}
+                <th scope="col">Action</th>
+              </tr>
+            </thead>
+
+            <tbody class="nhsuk-table__body">
+
+              {% for invoice in invoices %}
+
+                <tr role="row" class="nhsuk-table__row">
+
+                  <td role="cell" class="nhsuk-table__cell">
+                    <span class="nhsuk-table-responsive__heading">Invoice ID</span>
+                    {{ invoice.invoiceId }}
+                  </td>
+
+                  <td role="cell" class="nhsuk-table__cell">
+                    <span class="nhsuk-table-responsive__heading">First names</span>
+                    {{ invoice.firstName }}
+                  </td>
+
+                  <td role="cell" class="nhsuk-table__cell">
+                    <span class="nhsuk-table-responsive__heading">Last name</span>
+                    {{ invoice.lastName }}
+                  </td>
+
+                  <td role="cell" class="nhsuk-table__cell">
+                    <span class="nhsuk-table-responsive__heading">Months</span>
+
+                    {% if invoice.status == 'Credited' %}
+                      <span>Previous: {{ invoice.previousMonths }}</span><br>
+                      <span>Remaining: {{ invoice.remainingMonths }}</span>
+                    {% else %}
+                      {{ invoice.currentMonths }}
+                    {% endif %}
+                  </td>
+
+                  <td role="cell" class="nhsuk-table__cell">
+                    <span class="nhsuk-table-responsive__heading">Accounting period</span>
+
+                    {% if invoice.status == 'Credited' %}
+                      <span>Previous: {{ invoice.previousAccountingPeriod }}</span><br>
+                      <span>Remaining: {{ invoice.remainingAccountingPeriod }}</span>
+                    {% else %}
+                      {{ invoice.currentAccountingPeriod }}
+                    {% endif %}
+                  </td>
+
+                  {% if showStatusColumn %}
+                    <td role="cell" class="nhsuk-table__cell">
+                      <span class="nhsuk-table-responsive__heading">Status</span>
+
+                      {% if invoice.status == 'Credited' %}
+                        <strong class="nhsuk-tag nhsuk-tag--white">
+                          Credited
+                        </strong>
+                      {% endif %}
+                    </td>
+                  {% endif %}
+
+                  <td role="cell" class="nhsuk-table__cell">
+                    <span class="nhsuk-table-responsive__heading">Action</span>
+                    <a href="credit-note-invoice?invoice-id={{ invoice.invoiceId }}">
+                      View invoice
+                      <span class="nhsuk-u-visually-hidden">
+                        for {{ invoice.firstName }} {{ invoice.lastName }}
+                      </span>
+                    </a>
+                  </td>
+
+                </tr>
+
+              {% else %}
+
+                <tr>
+                  <td colspan="7">
+                    No invoices have been added to this credit note.
+                  </td>
+                </tr>
+
+              {% endfor %}
+
+            </tbody>
+          </table>
+          <!-- End of invoices table -->
+
+
+          </form>
+          
+
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}

@@ -1,0 +1,165 @@
+
+{% extends 'layout-sidebar.html' %}
+
+{% block pageTitle %}
+Enter the reason for crediting this invoice
+{% endblock %}
+
+
+{% block content %}
+
+{# Identify the selected invoice #}
+{% set invoiceId = data['invoice-id'] %}
+{% set invoiceDetails = (data.averageCostCreditedInvoiceDetails or {})[invoiceId] or {} %}
+
+<div class="nhsBSA-sidebar-container">
+  <div class="nhsBSA-sidebar-wrapper">
+    <div class="nhsBSA-sidebar-content">
+      <div class="nhsuk-width-container-fluid">
+        <div class="nhsuk-main-wrapper" id="maincontent">
+
+          {{ backLink({
+            "href": "javascript:history.go(-1)",
+            "text": "Go back",
+            "classes": "nhsuk-u-margin-bottom-4"
+          }) }}
+
+          <div class="nhsuk-grid-row">
+            <div class="nhsuk-grid-column-two-thirds">
+
+              <h1 class="nhsuk-heading-xl">
+                Enter the reason for crediting this invoice
+              </h1>
+
+
+              <form action="reason-for-crediting-invoice" method="post">
+
+                <input type="hidden" name="invoice-id" value="{{ invoiceId }}">
+
+                <details class="nhsuk-details">
+                  <summary class="nhsuk-details__summary">
+                    <span class="nhsuk-details__summary-text">
+                      View the accounting period and months to be credited
+                    </span>
+                  </summary>
+
+                  <div class="nhsuk-details__text">
+
+                    <dl class="nhsuk-summary-list">
+
+                      <div class="nhsuk-summary-list__row">
+                        <dt class="nhsuk-summary-list__key">
+                          Accounting period to be credited
+                        </dt>
+                        <dd class="nhsuk-summary-list__value">
+                          {{ accountingPeriodToCredit }}
+                        </dd>
+                      </div>
+
+                      <div class="nhsuk-summary-list__row">
+                        <dt class="nhsuk-summary-list__key">
+                          Number of months to be credited
+                        </dt>
+                        <dd class="nhsuk-summary-list__value">
+                          {{ monthsToCredit }}
+                        </dd>
+                      </div>
+
+                    </dl>
+
+                  </div>
+                </details>
+
+                <div class="nhsuk-form-group" style="margin-top: 30px;">
+
+                  <p class="nhsuk-hint" for="reason-for-crediting-invoice">
+                    Enter reason
+                  </p>
+
+                  <textarea class="nhsuk-textarea" id="reason-for-crediting-invoice" rows="7" name="reason-for-crediting-invoice" maxlength="500" aria-describedby="example-hint charactersRemaining char-count-screen-reader">{{ invoiceDetails['reason-for-crediting-invoice'] or '' }}</textarea>
+
+                  <p id="charactersRemaining" class="nhsuk-hint" style="margin-top: -20px;" aria-hidden="true">
+                    500 characters remaining
+                  </p>
+
+                  <p id="char-count-screen-reader" class="nhsuk-u-visually-hidden" aria-live="polite">
+                    You can enter up to 500 characters
+                  </p>
+
+                </div>
+
+                <button class="nhsuk-button nhsuk-button--primary" type="submit" id="continue-button">
+                  Continue
+                </button>
+
+                <p>
+                  <a href="credit-note-invoice?invoice-id={{ invoiceId }}">Cancel</a>
+                </p>
+
+              </form>
+
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block pageScripts %}
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    const textarea = document.querySelector('#reason-for-crediting-invoice');
+    const countRemaining = document.getElementById('charactersRemaining');
+    const staticMsg = document.querySelector('#char-count-screen-reader');
+    const maxCharacters = 500;
+    let timeoutId;
+
+    if (!textarea || !countRemaining || !staticMsg) return;
+
+    function updateCharacterCount() {
+      const remainingCharacters = maxCharacters - textarea.value.length;
+
+      if (remainingCharacters >= 0) {
+        countRemaining.textContent =
+          `You have ${remainingCharacters} character${remainingCharacters === 1 ? '' : 's'} remaining`;
+        countRemaining.classList.remove('nhsbsa-count-error-message');
+        countRemaining.classList.add('nhsuk-hint');
+        textarea.classList.remove('nhsuk-textarea--error');
+      } else {
+        countRemaining.textContent =
+          `You have ${Math.abs(remainingCharacters)} character${Math.abs(remainingCharacters) === 1 ? '' : 's'} too many`;
+        countRemaining.classList.add('nhsbsa-count-error-message');
+        countRemaining.classList.remove('nhsuk-hint');
+        textarea.classList.add('nhsuk-textarea--error');
+      }
+    }
+
+    function updateScreenReaderMessage() {
+      clearTimeout(timeoutId);
+
+      timeoutId = setTimeout(() => {
+        const remainingCharacters = maxCharacters - textarea.value.length;
+
+        if (remainingCharacters < 0) {
+          staticMsg.textContent =
+            `You have ${Math.abs(remainingCharacters)} characters too many`;
+        } else {
+          staticMsg.textContent =
+            `You have ${remainingCharacters} characters remaining`;
+        }
+      }, 1000);
+    }
+
+    textarea.addEventListener('input', function () {
+      updateCharacterCount();
+      updateScreenReaderMessage();
+    });
+
+    updateCharacterCount();
+  });
+</script>
+{% endblock %}

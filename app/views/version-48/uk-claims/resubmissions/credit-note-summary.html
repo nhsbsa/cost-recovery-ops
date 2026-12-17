@@ -1,0 +1,330 @@
+<!-- Use this page as the index for your project -->
+
+<!-- ADDING CUSTOM CSS - Add your custom CSS or Sass in /app/assets/sass/main.scss -->
+
+<!-- Extends the layout from /views/layout.html -->
+{% extends 'layout-sidebar.html' %}
+<!-- 
+  In /views/layout.html you can:
+    - change the header and footer 
+    - add custom CSS and JavaScript
+-->
+
+<!-- Set the page title inside the pageTitle block -->
+{% block pageTitle %}
+Credit note summary
+{% endblock %}
+
+{% block beforeContent %}
+<nav class="nhsuk-breadcrumb" aria-label="Breadcrumb">
+  <div class="nhsuk-width-container-fluid">
+    <div class="nhsuk-grid-row">
+      <div class="nhsuk-grid-column-full">
+        <ol class="nhsuk-breadcrumb__list">
+          <li class="nhsuk-breadcrumb__list-item">
+            <a class="nhsuk-breadcrumb__link" href="../uk-claims-search-average-cost">
+              UK claims (Average cost search)
+            </a>
+          </li>
+          <li class="nhsuk-breadcrumb__list-item">
+            <a class="nhsuk-breadcrumb__link" href="../uk-claims-search-results-found">
+              Search results
+            </a>
+          </li>
+          <li class="nhsuk-breadcrumb__list-item">
+            <a class="nhsuk-breadcrumb__link" href="credit-notes">
+              View Claim ID (Credit notes)
+            </a>
+          </li>
+          <li class="nhsuk-breadcrumb__list-item">
+            View Credit note ID (Credit note summary)
+          </li>
+        </ol>
+      </div>
+    </div>
+
+    <a class="nhsuk-back-link" href="credit-notes">
+      <span class="nhsuk-u-visually-hidden">Back to </span>
+      View Claim ID (Credit notes)
+    </a>
+  </div>
+</nav>
+{% endblock %}
+
+<!-- Your page content goes inside the content block -->
+<!-- More info and code for the page layout can be found at https://beta.nhs.uk/service-manual/styles-components-patterns/layout -->
+{% block content %}
+<div class="nhsBSA-sidebar-container">
+    <div class="nhsBSA-sidebar-wrapper">
+      <div class="nhsBSA-sidebar-content">
+        <div class="nhsuk-width-container-fluid">
+          <div class="nhsuk-main-wrapper" id="maincontent">
+
+            
+            <div class="nhsuk-grid-row">
+              <div class="nhsuk-grid-column-two-thirds">
+                <h1 class="nhsuk-heading-l" style="margin-bottom: 20px;">
+                  Claim ID 123456 - Credit note ID 1114811<br>
+                  Credit note summary
+                </h1>
+              </div>
+            </div>
+            
+            <nav class="nhsuk-secondary-navigation" aria-label="Primary navigation" style="background-color:#f0f4f5;">
+            <ul class="nhsuk-secondary-navigation__list">
+
+              <li class="nhsuk-secondary-navigation__item">
+                <a class="nhsuk-secondary-navigation__link" href="invoices-within-credit-note">
+                  Invoices included
+                </a>
+                <span class="nhsuk-u-visually-hidden">
+                  View the invoices included in credit note 1114811
+                </span>
+              </li>
+
+              <li class="nhsuk-secondary-navigation__item">
+                <a class="nhsuk-secondary-navigation__link" href="s107-contestations">
+                  S107 credit note contestations
+                </a>
+                <span class="nhsuk-u-visually-hidden">
+                  View the S107 credit note contestations within credit note 1114811
+                </span>
+              </li>
+
+              <li class="nhsuk-secondary-navigation__item">
+                <a class="nhsuk-secondary-navigation__link" href="credit-note-documents">
+                  Credit note documents
+                </a>
+                <span class="nhsuk-u-visually-hidden">
+                  View the documents within credit note 1114811
+                </span>
+              </li>
+
+              <li class="nhsuk-secondary-navigation__item">
+                <a class="nhsuk-secondary-navigation__link" aria-current="page" href="credit-note-summary">
+                  Credit note summary
+                </a>
+                <span class="nhsuk-u-visually-hidden">
+                  View the summary for credit note 1114811
+                </span>
+              </li>
+
+              <li class="nhsuk-secondary-navigation__item">
+                <a class="nhsuk-secondary-navigation__link" href="credit-note-history">
+                  Credit note history
+                </a>
+                <span class="nhsuk-u-visually-hidden">
+                  View the history of credit note 1114811
+                </span>
+              </li>
+
+            </ul>
+          </nav>
+
+            <hr style="border-bottom:1px solid #ccc; margin:0">
+            <!--end secondary navigation-->
+
+            <br><br>
+
+            <form action="credit-note-summary" method="post">
+
+            
+
+            <!-- Beginning of content -->
+            <div class="nhsuk-grid-row">
+              <!-- Start of left panel -->
+              <div class="nhsuk-grid-column-one-half">
+                <div class="nhsuk-card">
+                  <div class="nhsuk-card__content">
+                    <dl class="nhsuk-summary-list">
+
+                      <div class="nhsuk-summary-list__row">
+                        <dt class="nhsuk-summary-list__key">
+                          Credit note created on
+                        </dt>
+                        <dd class="nhsuk-summary-list__value">
+                          17 December 2026
+                        </dd>
+                      </div>
+
+                      <div class="nhsuk-summary-list__row">
+                        <dt class="nhsuk-summary-list__key">
+                          Member state
+                        </dt>
+                        <dd class="nhsuk-summary-list__value">
+                          France (FR)
+                        </dd>
+                      </div>
+
+                      <div class="nhsuk-summary-list__row">
+                        <dt class="nhsuk-summary-list__key">
+                          Number of invoices within credit note
+                        </dt>
+                        <dd class="nhsuk-summary-list__value">
+                          {{ totalInvoicesCount }}
+                        </dd>
+                      </div>
+
+                      <div class="nhsuk-summary-list__row">
+                        <dt class="nhsuk-summary-list__key">
+                          Total months added to credit note
+                        </dt>
+                        <dd class="nhsuk-summary-list__value">
+                          {{ totalMonthsAdded }}
+                        </dd>
+                      </div>
+
+                      {% if hasCreditedInvoice %}
+                        <div class="nhsuk-summary-list__row">
+                          <dt class="nhsuk-summary-list__key">
+                            Total months credited
+                          </dt>
+                          <dd class="nhsuk-summary-list__value">
+                            {{ totalMonthsCredited }}
+                          </dd>
+                        </div>
+                      {% endif %}
+
+                    </dl>
+
+                </div>
+              </div>
+
+            </div>
+            <!-- End of left panel -->
+
+            
+            <!-- Start of right panel -->
+            <div class="nhsuk-grid-column-one-half">
+              <div class="nhsuk-card">
+                <div class="nhsuk-card__content">
+                  <dl class="nhsuk-summary-list">
+
+                  <div class="nhsuk-form-group">
+                    <label class="nhsuk-label" for="call-no">
+                      <b>When was the S105 (credit note) sent?</b>
+                    </label>
+                    <div class="nhsuk-hint" id="contact-hint">
+                      For example, 31 3 2022
+                    </div>
+
+                    {% if data['date-s105-sent-to-ms'] %}
+                      {% set dateParts = data['date-s105-sent-to-ms'].split('/') %}
+                    {% else %}
+                      {% set dateParts = ['', '', ''] %}
+                    {% endif %}
+
+                    <div class="nhsuk-date-input" id="date-s105-sent-to-ms">
+                      <div class="nhsuk-date-input__item">
+                        <div class="nhsuk-form-group">
+                          <label class="nhsuk-label nhsuk-date-input__label" for="date-s105-sent-to-ms-day">
+                            Day
+                          </label>
+                          <input class="nhsuk-input nhsuk-date-input__input nhsuk-input--width-2" id="date-s105-sent-to-ms-day" name="date-s105-sent-to-ms-day" type="text" pattern="[0-9]*" inputmode="numeric" value="{{ dateParts[0] }}" {% if data['credit-note-summary-editing'] != 'yes' %}disabled{% endif %}>
+                        </div>
+                      </div>
+                      <div class="nhsuk-date-input__item">
+                        <div class="nhsuk-form-group">
+                          <label class="nhsuk-label nhsuk-date-input__label" for="date-s105-sent-to-ms-month">
+                            Month
+                          </label>
+                          <input class="nhsuk-input nhsuk-date-input__input nhsuk-input--width-2" id="date-s105-sent-to-ms-month" name="date-s105-sent-to-ms-month" type="text" pattern="[0-9]*" inputmode="numeric" value="{{ dateParts[1] }}" {% if data['credit-note-summary-editing'] != 'yes' %}disabled{% endif %}>
+                        </div>
+                      </div>
+                      <div class="nhsuk-date-input__item">
+                        <div class="nhsuk-form-group">
+                          <label class="nhsuk-label nhsuk-date-input__label" for="date-s105-sent-to-ms-year">
+                            Year
+                          </label>
+                          <input class="nhsuk-input nhsuk-date-input__input nhsuk-input--width-4" id="date-s105-sent-to-ms-year" name="date-s105-sent-to-ms-year" type="text" pattern="[0-9]*" inputmode="numeric" value="{{ dateParts[2] }}" {% if data['credit-note-summary-editing'] != 'yes' %}disabled{% endif %}>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="nhsuk-form-group" style="margin-top: 30px;">
+                    <label class="nhsuk-label" for="s105-sent-to-ms-by-label">
+                     <b>Who sent the S105?</b>
+                    </label>
+                    <div class="nhsuk-hint" id="contact-hint">
+                      Enter full name
+                    </div>
+                    <input class="nhsuk-input nhsuk-input--width-20" id="s105-sent-to-ms-by" name="s105-sent-to-ms-by" type="text" value="{{ data['s105-sent-to-ms-by'] }}" {% if data['credit-note-summary-editing'] != 'yes' %}disabled{% endif %}>
+                  </div>
+
+                 
+
+                  <div class="nhsuk-form-group" style="margin-top: 30px;">
+                    <label class="nhsuk-label" for="date-s105-sent-to-ms-label">
+                      <b>When was the S105 delivered to the member state?</b>
+                    </label>
+
+                    {% if data['date-s105-delivered-to-ms'] %}
+                      {% set dateParts = data['date-s105-delivered-to-ms'].split('/') %}
+                    {% else %}
+                      {% set dateParts = ['', '', ''] %}
+                    {% endif %}
+
+                    <div class="nhsuk-date-input" id="date-s105-delivered-to-ms">
+                      <div class="nhsuk-date-input__item">
+                        <div class="nhsuk-form-group">
+                          <label class="nhsuk-label nhsuk-date-input__label" for="date-s105-delivered-to-ms-day">
+                            Day
+                          </label>
+                          <input class="nhsuk-input nhsuk-date-input__input nhsuk-input--width-2" id="date-s105-delivered-to-ms-day" name="date-s105-delivered-to-ms-day" type="text" pattern="[0-9]*" inputmode="numeric" value="{{ dateParts[0] }}" {% if data['credit-note-summary-editing'] != 'yes' %}disabled{% endif %}>
+                        </div>
+                      </div>
+                      <div class="nhsuk-date-input__item">
+                        <div class="nhsuk-form-group">
+                          <label class="nhsuk-label nhsuk-date-input__label" for="date-s105-delivered-to-ms-month">
+                            Month
+                          </label>
+                          <input class="nhsuk-input nhsuk-date-input__input nhsuk-input--width-2" id="date-s105-delivered-to-ms-month" name="date-s105-delivered-to-ms-month" type="text" pattern="[0-9]*" inputmode="numeric" value="{{ dateParts[1] }}" {% if data['credit-note-summary-editing'] != 'yes' %}disabled{% endif %}>
+                        </div>
+                      </div>
+                      <div class="nhsuk-date-input__item">
+                        <div class="nhsuk-form-group">
+                          <label class="nhsuk-label nhsuk-date-input__label" for="date-s105-delivered-to-ms-year">
+                            Year
+                          </label>
+                          <input class="nhsuk-input nhsuk-date-input__input nhsuk-input--width-4" id="date-s105-delivered-to-ms-year" name="date-s105-delivered-to-ms-year" type="text" pattern="[0-9]*" inputmode="numeric" value="{{ dateParts[2] }}" {% if data['credit-note-summary-editing'] != 'yes' %}disabled{% endif %}>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  
+
+                  <!-- Preserve key status data between submissions -->
+                  <input type="hidden" name="sent-for-peer-review" value="{{ data['sent-for-peer-review'] }}">
+
+                  <div class="button-container">
+                    <div class="action-buttons">
+                      {% if data['credit-note-summary-editing'] == 'yes' %}
+                        <button class="nhsuk-button" type="submit" name="action" value="saveCreditNoteSummary" style="margin-right: 20px; margin-top: 20px;">
+                          Save credit note summary
+                        </button>
+                      {% else %}
+
+                        <button class="nhsuk-button nhsuk-button--secondary" type="submit" name="action" value="editCreditNoteSummary" style="margin-top: 20px;">
+                          Edit credit note summary
+                        </button>
+                      {% endif %}
+                    </div>
+                  </div>
+
+              </div>
+            </div>
+
+          </div>
+        <!-- End of right panel -->
+
+          </form>
+
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}

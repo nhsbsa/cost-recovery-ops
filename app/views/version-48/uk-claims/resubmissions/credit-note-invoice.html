@@ -1,0 +1,360 @@
+
+{% extends 'layout-sidebar.html' %}
+
+{% block pageTitle %}
+Credit note invoice details
+{% endblock %}
+
+{% block beforeContent %}
+<nav class="nhsuk-breadcrumb" aria-label="Breadcrumb">
+  <div class="nhsuk-width-container-fluid">
+    <div class="nhsuk-grid-row">
+      <div class="nhsuk-grid-column-full">
+
+        <ol class="nhsuk-breadcrumb__list">
+          <li class="nhsuk-breadcrumb__list-item">
+            <a class="nhsuk-breadcrumb__link" href="../uk-claims-search-average-cost">
+              UK claims (Average cost search)
+            </a>
+          </li>
+          <li class="nhsuk-breadcrumb__list-item">
+            <a class="nhsuk-breadcrumb__link" href="../uk-claims-search-results-found">
+              Search results
+            </a>
+          </li>
+          <li class="nhsuk-breadcrumb__list-item">
+            <a class="nhsuk-breadcrumb__link" href="credit-notes">
+              View Claim ID (Credit notes)
+            </a>
+          </li>
+
+          {% if data['invoice-contested'] == 'yes' %}
+            <li class="nhsuk-breadcrumb__list-item">
+              <a class="nhsuk-breadcrumb__link" href="invoices-in-s107-contestation">
+                View Contestation ID (Invoices included)
+              </a>
+            </li>
+          {% else %}
+            <li class="nhsuk-breadcrumb__list-item">
+              <a class="nhsuk-breadcrumb__link" href="invoices-within-credit-note">
+                View Credit note ID (Invoices included)
+              </a>
+            </li>
+          {% endif %}
+
+          <li class="nhsuk-breadcrumb__list-item">
+            View details (Invoice details)
+          </li>
+        </ol>
+      </div>
+    </div>
+
+    {% if data['invoice-contested'] == 'yes' %}
+      <a class="nhsuk-back-link" href="invoices-in-s107-contestation">
+        <span class="nhsuk-u-visually-hidden">Back to </span>
+        View Contestation ID (Invoices included)
+      </a>
+    {% else %}
+      <a class="nhsuk-back-link" href="invoices-within-credit-note">
+        <span class="nhsuk-u-visually-hidden">Back to </span>
+        View Credit Note ID (Invoices included)
+      </a>
+    {% endif %}
+
+  </div>
+</nav>
+{% endblock %}
+
+
+{% block content %}
+
+{# Identify the selected invoice #}
+{% set selectedInvoice = invoice %}
+{% set invoiceId = selectedInvoice.invoiceId %}
+
+{# Retrieve invoice-specific statuses #}
+{% set creditStatus = (data.averageCostInvoiceStatuses or {})[invoiceId] or '' %}
+{% set s107Status = (data.averageCostS107InvoiceStatuses or {})[invoiceId] or '' %}
+
+{# Determine which status to display #}
+{% if data['invoice-contested'] == 'yes' %}
+  {% set status = s107Status %}
+{% else %}
+  {% set status = creditStatus %}
+{% endif %}
+
+{# Retrieve invoice-specific credit details #}
+{% set invoiceDetails = (data.averageCostCreditedInvoiceDetails or {})[invoiceId] or {} %}
+
+{# Invoice information #}
+{% set entitlementId = selectedInvoice.entitlementId %}
+{% set personRecordId = selectedInvoice.personRecordId %}
+{% set firstName = selectedInvoice.firstName %}
+{% set lastName = selectedInvoice.lastName %}
+{% set currentMonths = selectedInvoice.currentMonths %}
+{% set currentAccountingPeriod = selectedInvoice.currentAccountingPeriod %}
+
+{# Retrieve saved crediting answers #}
+{% set partialCredit = invoiceDetails['partially-credit-invoice'] %}
+{% set monthsToCredit = invoiceDetails['total-number-of-months-to-credit'] %}
+{% set accountingPeriodToCredit = invoiceDetails['accounting-period-to-credit'] %}
+{% set reason = invoiceDetails['reason-for-crediting-invoice'] %}
+
+{# Default Madeline's details if no crediting answers were entered #}
+{% if creditStatus == 'Credited' and not accountingPeriodToCredit and not monthsToCredit %}
+
+  {% if invoiceId == '394829' %}
+    {% set accountingPeriodToCredit = '06/02/2025 - 30/04/2025' %}
+    {% set monthsToCredit = 3 %}
+  {% else %}
+    {% set accountingPeriodToCredit = currentAccountingPeriod %}
+    {% set monthsToCredit = currentMonths %}
+  {% endif %}
+
+{% endif %}
+
+<div class="nhsBSA-sidebar-container">
+  <div class="nhsBSA-sidebar-wrapper">
+    <div class="nhsBSA-sidebar-content">
+      <div class="nhsuk-width-container-fluid">
+        <div class="nhsuk-main-wrapper" id="maincontent">
+
+          {% if selectedInvoice %}
+
+            <div class="nhsuk-grid-row">
+              <div class="nhsuk-grid-column-two-thirds">
+                <h1 class="nhsuk-heading-l">
+                  Claim ID 123456 - Credit note ID 1114811<br>
+                  Details of invoice ID {{ selectedInvoice.invoiceId }}
+                </h1>
+              </div>
+
+              <div class="nhsuk-grid-column-one-third" style="text-align: right;">
+                {% if data['invoice-contested'] != 'yes' and not creditStatus %}
+                  <div class="nhsuk-button-group" style="display: inline-flex;">
+                    <a href="partially-credit-invoice?invoice-id={{ invoiceId }}"
+                       class="nhsuk-button nhsuk-button--secondary">
+                      Enter credit amount
+                    </a>
+                  </div>
+                {% endif %}
+              </div>
+            </div>
+
+            <div class="nhsuk-grid-row">
+              <div class="nhsuk-grid-column-one-half">
+                <div class="nhsuk-card">
+                  <div class="nhsuk-card__content">
+
+                    <dl class="nhsuk-summary-list">
+
+                      <div class="nhsuk-summary-list__row">
+                        <dt class="nhsuk-summary-list__key">
+                          Entitlement ID linked to this claim
+                        </dt>
+                        <dd class="nhsuk-summary-list__value">
+                          {{ entitlementId }}
+                        </dd>
+                        <dd class="nhsuk-summary-list__action">
+                          <a href="#">View</a>
+                        </dd>
+                      </div>
+
+                      <div class="nhsuk-summary-list__row">
+                        <dt class="nhsuk-summary-list__key">
+                          Person record ID
+                        </dt>
+                        <dd class="nhsuk-summary-list__value">
+                          {{ personRecordId }}
+                        </dd>
+                        <dd class="nhsuk-summary-list__action">
+                          <a href="#">View</a>
+                        </dd>
+                      </div>
+
+                      <div class="nhsuk-summary-list__row">
+                        <dt class="nhsuk-summary-list__key">
+                          First names
+                        </dt>
+                        <dd class="nhsuk-summary-list__value">
+                          {{ firstName }}
+                        </dd>
+                      </div>
+
+                      <div class="nhsuk-summary-list__row">
+                        <dt class="nhsuk-summary-list__key">
+                          Last name
+                        </dt>
+                        <dd class="nhsuk-summary-list__value">
+                          {{ lastName }}
+                        </dd>
+                      </div>
+
+                      <div class="nhsuk-summary-list__row">
+                        <dt class="nhsuk-summary-list__key">
+                          Country of claim
+                        </dt>
+                        <dd class="nhsuk-summary-list__value">
+                          France (FR)
+                        </dd>
+                      </div>
+
+                      {% if status %}
+                        <div class="nhsuk-summary-list__row">
+                          <dt class="nhsuk-summary-list__key">
+                            Invoice status
+                          </dt>
+                          <dd class="nhsuk-summary-list__value">
+                            {% if status == 'Accepted' %}
+                              Accepted
+                            {% elif status == 'Rejected' %}
+                              Rejected
+                            {% elif status == 'Contested' %}
+                              Contested
+                            {% else %}
+                              {{ status }}
+                            {% endif %}
+                          </dd>
+                        </div>
+                      {% endif %}
+
+                      <div class="nhsuk-summary-list__row">
+                        <dt class="nhsuk-summary-list__key">
+                          Original months claimed
+                        </dt>
+                        <dd class="nhsuk-summary-list__value">
+                          {{ currentMonths }}
+                        </dd>
+                      </div>
+
+                      <div class="nhsuk-summary-list__row">
+                        <dt class="nhsuk-summary-list__key">
+                          Original accounting period
+                        </dt>
+                        <dd class="nhsuk-summary-list__value">
+                          {{ currentAccountingPeriod }}
+                        </dd>
+                      </div>
+
+                      {# Display credit details only once the invoice is credited #}
+                      {% if creditStatus == 'Credited' %}
+
+                        <div class="nhsuk-summary-list__row">
+                          <dt class="nhsuk-summary-list__key">
+                            Accounting period to be credited
+                          </dt>
+                          <dd class="nhsuk-summary-list__value">
+                            {{ accountingPeriodToCredit }}
+                          </dd>
+                        </div>
+
+                        <div class="nhsuk-summary-list__row">
+                          <dt class="nhsuk-summary-list__key">
+                            Invoice months to be credited
+                          </dt>
+                          <dd class="nhsuk-summary-list__value">
+                            {{ monthsToCredit }}
+                          </dd>
+                        </div>
+
+                        <div class="nhsuk-summary-list__row">
+                          <dt class="nhsuk-summary-list__key">
+                            Reason for crediting invoice
+                          </dt>
+                          <dd class="nhsuk-summary-list__value">
+                            {{ reason or 'Reason for crediting invoice explained here.' }}
+                          </dd>
+                        </div>
+
+                      {% endif %}
+
+                    </dl>
+
+                  </div>
+                </div>
+              </div>
+            </div>
+
+
+            {# Contestation details #}
+            {% if data['invoice-contested'] == 'yes' %}
+
+              <div class="nhsuk-grid-row">
+                <div class="nhsuk-grid-column-one-half">
+                  <div class="nhsuk-card">
+                    <div class="nhsuk-card__content">
+
+                      <h2 class="nhsuk-heading-m">Contestation details</h2>
+
+                      <dl class="nhsuk-summary-list">
+
+                        <div class="nhsuk-summary-list__row">
+                          <dt class="nhsuk-summary-list__key">
+                            Reason for contestation
+                          </dt>
+                          <dd class="nhsuk-summary-list__value">
+                            {{ reasonForContestation }}
+                          </dd>
+                        </div>
+
+                        <div class="nhsuk-summary-list__row">
+                          <dt class="nhsuk-summary-list__key">
+                            Contested months
+                          </dt>
+                          <dd class="nhsuk-summary-list__value">
+                            {{ contestedMonths }}
+                          </dd>
+                        </div>
+
+                      </dl>
+
+                      {% if s107Status == 'Rejected' %}
+                        <dl class="nhsuk-summary-list">
+                          <div class="nhsuk-summary-list__row">
+                            <dt class="nhsuk-summary-list__key">
+                              Reason for rejecting member state's contestation
+                            </dt>
+                            <dd class="nhsuk-summary-list__value">
+                              {{ invoiceDetails['reason-for-rejecting-contestation'] }}
+                            </dd>
+                          </div>
+                        </dl>
+                      {% endif %}
+
+                      {% if data['s108-created'] != 'Yes' %}
+                        <div class="button-container">
+
+                          <a href="invoices-in-s107-contestation?credit-note-invoice={{ invoiceId }}&invoice-accepted=yes"
+                             class="nhsuk-button nhsuk-button--secondary"
+                             id="acceptContestationButton"
+                             style="margin-right:20px;">
+                            Accept contestation
+                          </a>
+
+                          <a href="reason-for-rejecting-contestation?credit-note-invoice={{ invoiceId }}"
+                             class="nhsuk-button nhsuk-button--secondary"
+                             id="rejectContestationButton">
+                            Reject contestation
+                          </a>
+
+                        </div>
+                      {% endif %}
+
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+            {% endif %}
+            {# End contestation details #}
+
+          {% endif %}
+          {# End selectedInvoice #}
+
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}

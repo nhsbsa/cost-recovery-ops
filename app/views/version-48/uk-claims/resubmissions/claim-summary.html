@@ -25,7 +25,7 @@ UK claim ID 123456 - Claim summary
 
         <ol class="nhsuk-breadcrumb__list">
           <li class="nhsuk-breadcrumb__list-item">
-            <a class="nhsuk-breadcrumb__link" href="../uk-claims-search-actual-cost">UK claims (Search)</a>
+            <a class="nhsuk-breadcrumb__link" href="../uk-claims-search-average-cost">UK claims (Average cost search)</a>
           </li>
           <li class="nhsuk-breadcrumb__list-item">
             <a class="nhsuk-breadcrumb__link" href="../uk-claims-search-results-found">Search results</a>
@@ -57,7 +57,7 @@ UK claim ID 123456 - Claim summary
             
             <div class="nhsuk-grid-row">   
               <div class="nhsuk-grid-column-one-half">
-                <h1 class="nhsuk-heading-l">Claim ID 123456 - Claim summary for<br>S1/S072 Article 63, 2.b - Mixed ages</h1>
+                <h1 class="nhsuk-heading-l">Claim ID 123456 - Claim summary for<br>S1/S072 Article 63, 2.b - 65 years and over</h1>
               </div>
             </div>
 
@@ -74,10 +74,10 @@ UK claim ID 123456 - Claim summary
                 <span class="nhsuk-u-visually-hidden">Search for an invoice</span>
               </li>
 
-              <li class="nhsuk-secondary-navigation__item">
+              <!--li class="nhsuk-secondary-navigation__item">
                 <a class="nhsuk-secondary-navigation__link" href="claim-age-group-breakdown">Age brackets</a>
                 <span class="nhsuk-u-visually-hidden">View the age brackets for claim 123456</span>
-              </li>
+              </li-->
 
               <li class="nhsuk-secondary-navigation__item">
                 <a class="nhsuk-secondary-navigation__link" href="claim-documents">Claim documents</a>
@@ -87,6 +87,11 @@ UK claim ID 123456 - Claim summary
               <li class="nhsuk-secondary-navigation__item">
                 <a class="nhsuk-secondary-navigation__link" href="claim-resubmissions">Resubmissions</a>
                 <span class="nhsuk-u-visually-hidden">Complete any outstanding actions</span>
+              </li>
+
+              <li class="nhsuk-secondary-navigation__item">
+                <a class="nhsuk-secondary-navigation__link" href="credit-notes">Credit notes</a>
+                <span class="nhsuk-u-visually-hidden">View credit notes for claim 123456</span>
               </li>
 
               <li class="nhsuk-secondary-navigation__item">
@@ -119,7 +124,7 @@ UK claim ID 123456 - Claim summary
                           Date claim generated
                         </dt>
                         <dd class="nhsuk-summary-list__value">
-                          20 April 2023
+                          20 April 2026
                         </dd>
                       </div>
   
@@ -128,7 +133,7 @@ UK claim ID 123456 - Claim summary
                           Year of claim
                         </dt>
                         <dd class="nhsuk-summary-list__value">
-                          2023
+                          2026
                         </dd>
                       </div>
   
@@ -155,7 +160,7 @@ UK claim ID 123456 - Claim summary
                           Age bracket
                         </dt>
                         <dd class="nhsuk-summary-list__value">
-                          Mixed
+                         65 years and over
                         </dd>
                       </div>
   
@@ -222,13 +227,36 @@ UK claim ID 123456 - Claim summary
                       </div>
 
                       <br>
+                      
+                      {% if data['s105-generated'] == 'Yes' and data['date-s105-sent-to-ms'] %}
+                        <div class="nhsuk-summary-list__row">
+                          <dt class="nhsuk-summary-list__key">
+                            Number of invoices credited
+                          </dt>
+                          <dd class="nhsuk-summary-list__value">
+                            {{ runningTotal.invoicesCredited }} invoices
+                          </dd>
+                        </div>
+
+                        <div class="nhsuk-summary-list__row">
+                          <dt class="nhsuk-summary-list__key">
+                            Total number of months credited
+                          </dt>
+                          <dd class="nhsuk-summary-list__value">
+                            {{ runningTotal.totalMonthsCredited }} months
+                          </dd>
+                        </div>
+
+                        <br>
+                      {% endif %}
+
 
                       <div class="nhsuk-summary-list__row">
                         <dt class="nhsuk-summary-list__key">
                           Remaining total number of months
                         </dt>
                         <dd class="nhsuk-summary-list__value">
-                          494 months
+                          {{ runningTotal.remainingMonths }} months
                         </dd>
                       </div>
                   </dl>
@@ -288,7 +316,7 @@ UK claim ID 123456 - Claim summary
                               <label class="nhsuk-label nhsuk-date-input__label" for="date-claim-sent-year">
                                 Year
                               </label>
-                              <input class="nhsuk-input nhsuk-date-input__input nhsuk-input--width-4" id="date-claim-sent-year" name="date-claim-sent-year" type="text" pattern="[0-9]*" inputmode="numeric" value="2023">
+                              <input class="nhsuk-input nhsuk-date-input__input nhsuk-input--width-4" id="date-claim-sent-year" name="date-claim-sent-year" type="text" pattern="[0-9]*" inputmode="numeric" value="2026">
                             </div>
                           </div>
                         </div>
@@ -325,7 +353,7 @@ UK claim ID 123456 - Claim summary
                           <b>Local RINA ID</b>
                         </label>
                         <div class="nhsuk-hint">Enter up to 3 local RINA IDs, separated by commas. For example: 2827291119, 188282991, 1919828222.</div>
-                        <textarea class="nhsuk-textarea" id="rina-claim-local-rina-id" name="rina-claim-local-rina-id" rows="3" aria-describedby="rina-claim-local-rina-id-hint">{{ '1111111111A019, 222222222A2064, 33333333333A65' }}</textarea>
+                        <textarea class="nhsuk-textarea" id="rina-claim-local-rina-id" name="rina-claim-local-rina-id" rows="3" aria-describedby="rina-claim-local-rina-id-hint">{{ '33333333333A65' }}</textarea>
                         <p id="local-rina-characters-remaining" class="nhsuk-hint" style="margin-top: -20px;" aria-hidden="true">47 characters remaining</p>
                         <p id="local-rina-char-count-screen-reader" class="nhsuk-u-visually-hidden" aria-live="polite">You can enter up to 47 characters</p>
                       </div>
@@ -335,7 +363,7 @@ UK claim ID 123456 - Claim summary
                           <b>International RINA ID</b>
                         </label>
                         <div class="nhsuk-hint">Enter up to 3 international RINA IDs, separated by commas. For example: 2827291119, 188282991, 1919828222.</div>
-                        <textarea class="nhsuk-textarea" id="rina-claim-international-rina-id" name="rina-claim-international-rina-id" rows="3" aria-describedby="rina-claim-international-rina-id-hint">{{ '1111111111111111111111111111111, 2222222222222222222222222222222, 3333333333333333333333333333333' }}</textarea>
+                        <textarea class="nhsuk-textarea" id="rina-claim-international-rina-id" name="rina-claim-international-rina-id" rows="3" aria-describedby="rina-claim-international-rina-id-hint">{{ '3333333333333333333333333333333' }}</textarea>
                         <p id="international-rina-characters-remaining" class="nhsuk-hint" style="margin-top: -20px;" aria-hidden="true">98 characters remaining</p>
                         <p id="international-rina-char-count-screen-reader" class="nhsuk-u-visually-hidden" aria-live="polite">You can enter up to 98 characters</p>
                       </div>
@@ -371,7 +399,7 @@ UK claim ID 123456 - Claim summary
                               <label class="nhsuk-label nhsuk-date-input__label" for="date-s100-global-note-uploaded-year">
                                 Year
                               </label>
-                              <input class="nhsuk-input nhsuk-date-input__input nhsuk-input--width-4" id="date-s100-global-note-uploaded-year" name="date-s100-global-note-uploaded-year" type="text" pattern="[0-9]*" inputmode="numeric" value="2023">
+                              <input class="nhsuk-input nhsuk-date-input__input nhsuk-input--width-4" id="date-s100-global-note-uploaded-year" name="date-s100-global-note-uploaded-year" type="text" pattern="[0-9]*" inputmode="numeric" value="2026">
                             </div>
                           </div>
                         </div>
@@ -419,7 +447,7 @@ UK claim ID 123456 - Claim summary
                               <label class="nhsuk-label nhsuk-date-input__label" for="date-claim-documents-delivered-to-ms-year">
                                 Year
                               </label>
-                              <input class="nhsuk-input nhsuk-date-input__input nhsuk-input--width-4" id="date-claim-documents-delivered-to-ms-year" name="date-claim-documents-delivered-to-ms-year" type="text" pattern="[0-9]*" inputmode="numeric" value="2023">
+                              <input class="nhsuk-input nhsuk-date-input__input nhsuk-input--width-4" id="date-claim-documents-delivered-to-ms-year" name="date-claim-documents-delivered-to-ms-year" type="text" pattern="[0-9]*" inputmode="numeric" value="2026">
                             </div>
                           </div>
                         </div>
@@ -456,7 +484,7 @@ UK claim ID 123456 - Claim summary
                               <label class="nhsuk-label nhsuk-date-input__label" for="date-claim-documents-acknowledged-by-ms-year">
                                 Year
                               </label>
-                              <input class="nhsuk-input nhsuk-date-input__input nhsuk-input--width-4" id="date-claim-documents-acknowledged-by-ms-year" name="date-claim-documents-acknowledged-by-ms-year" type="text" pattern="[0-9]*" inputmode="numeric" value="2023">
+                              <input class="nhsuk-input nhsuk-date-input__input nhsuk-input--width-4" id="date-claim-documents-acknowledged-by-ms-year" name="date-claim-documents-acknowledged-by-ms-year" type="text" pattern="[0-9]*" inputmode="numeric" value="2026">
                             </div>
                           </div>
                         </div>

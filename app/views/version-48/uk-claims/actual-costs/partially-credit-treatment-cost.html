@@ -78,37 +78,3 @@ Do you want to partially credit this treatment cost?
   </div>
 </div>
 {% endblock %}
-
-{% block pageScripts %}
-<script>
-  document.addEventListener('DOMContentLoaded', function() {
-    const evidenceTable = document.getElementById('evidenceTable');
-    const noEvidenceTextContainer = document.getElementById('noEvidenceTextContainer');
-    const evidenceSection = document.getElementById('evidenceSection');
-  
-    function updateUIBasedOnEvidence() {
-      if (!evidenceTable || evidenceTable.getElementsByTagName('tbody')[0].rows.length === 0) {
-        noEvidenceTextContainer.style.display = 'block';
-        evidenceSection.style.display = 'none';
-      } else {
-        noEvidenceTextContainer.style.display = 'none';
-        evidenceSection.style.display = 'block';
-      }
-    }
-  
-    if (evidenceTable) {
-      evidenceTable.addEventListener('click', function(event) {
-        if (event.target.classList.contains('removeEvidence')) {
-          event.preventDefault();
-          const rowId = event.target.getAttribute('data-row');
-          const row = document.getElementById(rowId);
-          row.remove();
-          updateUIBasedOnEvidence();
-        }
-      });
-    }
-  
-    updateUIBasedOnEvidence();
-  });
-  </script>
-  {% endblock %}
