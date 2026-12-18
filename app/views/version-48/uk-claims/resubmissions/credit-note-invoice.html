@@ -73,8 +73,13 @@ Credit note invoice details
 {% set invoiceId = selectedInvoice.invoiceId %}
 
 {# Retrieve invoice-specific statuses #}
-{% set creditStatus = (data.averageCostInvoiceStatuses or {})[invoiceId] or '' %}
-{% set s107Status = (data.averageCostS107InvoiceStatuses or {})[invoiceId] or '' %}
+{% set creditStatus =
+  (data.averageCostInvoiceStatuses or {})[invoiceId] or ''
+%}
+
+{% set s107Status =
+  (data.s107InvoiceStatuses or {})[invoiceId] or ''
+%}
 
 {# Determine which status to display #}
 {% if data['invoice-contested'] == 'yes' %}
@@ -83,10 +88,8 @@ Credit note invoice details
   {% set status = creditStatus %}
 {% endif %}
 
-{# Retrieve invoice-specific credit details #}
-{% set invoiceDetails = (data.averageCostCreditedInvoiceDetails or {})[invoiceId] or {} %}
 
-{# Invoice information #}
+{# Retrieve invoice information #}
 {% set entitlementId = selectedInvoice.entitlementId %}
 {% set personRecordId = selectedInvoice.personRecordId %}
 {% set firstName = selectedInvoice.firstName %}
@@ -94,22 +97,76 @@ Credit note invoice details
 {% set currentMonths = selectedInvoice.currentMonths %}
 {% set currentAccountingPeriod = selectedInvoice.currentAccountingPeriod %}
 
-{# Retrieve saved crediting answers #}
-{% set partialCredit = invoiceDetails['partially-credit-invoice'] %}
-{% set monthsToCredit = invoiceDetails['total-number-of-months-to-credit'] %}
-{% set accountingPeriodToCredit = invoiceDetails['accounting-period-to-credit'] %}
-{% set reason = invoiceDetails['reason-for-crediting-invoice'] %}
 
-{# Default Madeline's details if no crediting answers were entered #}
+{# Retrieve S105 crediting details #}
+{% set invoiceDetails =
+  (data.averageCostCreditedInvoiceDetails or {})[invoiceId] or {}
+%}
+
+{% set partialCredit =
+  invoiceDetails['partially-credit-invoice']
+%}
+
+{% set monthsToCredit =
+  invoiceDetails['total-number-of-months-to-credit']
+%}
+
+{% set accountingPeriodToCredit =
+  invoiceDetails['accounting-period-to-credit']
+%}
+
+{% set reason =
+  invoiceDetails['reason-for-crediting-invoice']
+%}
+
+
+{# Default crediting details if not entered #}
 {% if creditStatus == 'Credited' and not accountingPeriodToCredit and not monthsToCredit %}
 
   {% if invoiceId == '394829' %}
+
     {% set accountingPeriodToCredit = '06/02/2025 - 30/04/2025' %}
     {% set monthsToCredit = 3 %}
+
   {% else %}
+
     {% set accountingPeriodToCredit = currentAccountingPeriod %}
     {% set monthsToCredit = currentMonths %}
+
   {% endif %}
+
+{% endif %}
+
+
+{# Retrieve S107 contestation details #}
+{% set contestationDetails =
+  (data.s107InvoiceDetails or {})[invoiceId] or {}
+%}
+
+{% set contestedMonths =
+  contestationDetails.contestedMonths or 2
+%}
+
+{% set contestationDecision =
+  contestationDetails.decision or ''
+%}
+
+{% set rejectionReason =
+  contestationDetails.reasonForRejection or ''
+%}
+
+
+
+{# Calculate remaining months #}
+{% set remainingMonths = currentMonths %}
+
+{% if contestationDecision == 'Accepted' %}
+
+  {% set remainingMonths = currentMonths - contestedMonths %}
+
+{% elif contestationDecision == 'Rejected' %}
+
+  {% set remainingMonths = currentMonths %}
 
 {% endif %}
 
@@ -250,7 +307,7 @@ Credit note invoice details
 
                         <div class="nhsuk-summary-list__row">
                           <dt class="nhsuk-summary-list__key">
-                            Invoice months to be credited
+                            Months to be credited
                           </dt>
                           <dd class="nhsuk-summary-list__value">
                             {{ monthsToCredit }}
@@ -273,13 +330,11 @@ Credit note invoice details
                   </div>
                 </div>
               </div>
-            </div>
 
 
             {# Contestation details #}
             {% if data['invoice-contested'] == 'yes' %}
 
-              <div class="nhsuk-grid-row">
                 <div class="nhsuk-grid-column-one-half">
                   <div class="nhsuk-card">
                     <div class="nhsuk-card__content">
@@ -315,7 +370,7 @@ Credit note invoice details
                               Reason for rejecting member state's contestation
                             </dt>
                             <dd class="nhsuk-summary-list__value">
-                              {{ invoiceDetails['reason-for-rejecting-contestation'] }}
+                              {{ rejectionReason }}
                             </dd>
                           </div>
                         </dl>
@@ -323,27 +378,15 @@ Credit note invoice details
 
                       {% if data['s108-created'] != 'Yes' %}
                         <div class="button-container">
+                          <a href="invoices-in-s107-contestation?invoice-id={{ invoiceId }}&invoice-accepted=yes"class="nhsuk-button nhsuk-button--secondary" id="acceptContestationButton" style="margin-right:20px;">Accept contestation</a>
 
-                          <a href="invoices-in-s107-contestation?credit-note-invoice={{ invoiceId }}&invoice-accepted=yes"
-                             class="nhsuk-button nhsuk-button--secondary"
-                             id="acceptContestationButton"
-                             style="margin-right:20px;">
-                            Accept contestation
-                          </a>
-
-                          <a href="reason-for-rejecting-contestation?credit-note-invoice={{ invoiceId }}"
-                             class="nhsuk-button nhsuk-button--secondary"
-                             id="rejectContestationButton">
-                            Reject contestation
-                          </a>
-
+                          <a href="reason-for-rejecting-contestation?invoice-id={{ invoiceId }}"class="nhsuk-button nhsuk-button--secondary">Reject contestation</a>
                         </div>
                       {% endif %}
 
                     </div>
                   </div>
                 </div>
-              </div>
 
             {% endif %}
             {# End contestation details #}
@@ -352,6 +395,7 @@ Credit note invoice details
           {# End selectedInvoice #}
 
         </div>
+
       </div>
     </div>
   </div>

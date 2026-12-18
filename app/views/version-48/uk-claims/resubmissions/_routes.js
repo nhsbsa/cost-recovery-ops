@@ -600,23 +600,23 @@ router.post([/invoice-reasons-for-contestation/], function(req, res) {
 
 
   // Store the date actual costs cover from
-  const dateActualCostsShouldCoverFromDay = req.body['date-actual-costs-should-cover-from-day'];
-  const dateActualCostsShouldCoverFromMonth = req.body['date-actual-costs-should-cover-from-month'];
-  const dateActualCostsShouldCoverFromYear = req.body['date-actual-costs-should-cover-from-year'];
-  const dateActualCostsShouldCoverFrom = dateActualCostsShouldCoverFromDay && dateActualCostsShouldCoverFromMonth && dateActualCostsShouldCoverFromYear
-    ? `${dateActualCostsShouldCoverFromDay}/${dateActualCostsShouldCoverFromMonth}/${dateActualCostsShouldCoverFromYear}`
+  const dateAverageCostsShouldCoverFromDay = req.body['date-actual-costs-should-cover-from-day'];
+  const dateAverageCostsShouldCoverFromMonth = req.body['date-actual-costs-should-cover-from-month'];
+  const dateAverageCostsShouldCoverFromYear = req.body['date-actual-costs-should-cover-from-year'];
+  const dateAverageCostsShouldCoverFrom = dateAverageCostsShouldCoverFromDay && dateAverageCostsShouldCoverFromMonth && dateAverageCostsShouldCoverFromYear
+    ? `${dateAverageCostsShouldCoverFromDay}/${dateAverageCostsShouldCoverFromMonth}/${dateAverageCostsShouldCoverFromYear}`
     : '01/01/2025';
-  req.session.data['date-actual-costs-should-cover-from'] = dateActualCostsShouldCoverFrom;
+  req.session.data['date-actual-costs-should-cover-from'] = dateAverageCostsShouldCoverFrom;
 
 
   // Store the date actual costs cover until
-  const dateActualCostsShouldCoverUntilDay = req.body['date-actual-costs-should-cover-until-day'];
-  const dateActualCostsShouldCoverUntilMonth = req.body['date-actual-costs-should-cover-until-month'];
-  const dateActualCostsShouldCoverUntilYear = req.body['date-actual-costs-should-cover-until-year'];
-  const dateActualCostsShouldCoverUntil = dateActualCostsShouldCoverUntilDay && dateActualCostsShouldCoverUntilMonth && dateActualCostsShouldCoverUntilYear
-    ? `${dateActualCostsShouldCoverUntilDay}/${dateActualCostsShouldCoverUntilMonth}/${dateActualCostsShouldCoverUntilYear}`
+  const dateAverageCostsShouldCoverUntilDay = req.body['date-actual-costs-should-cover-until-day'];
+  const dateAverageCostsShouldCoverUntilMonth = req.body['date-actual-costs-should-cover-until-month'];
+  const dateAverageCostsShouldCoverUntilYear = req.body['date-actual-costs-should-cover-until-year'];
+  const dateAverageCostsShouldCoverUntil = dateAverageCostsShouldCoverUntilDay && dateAverageCostsShouldCoverUntilMonth && dateAverageCostsShouldCoverUntilYear
+    ? `${dateAverageCostsShouldCoverUntilDay}/${dateAverageCostsShouldCoverUntilMonth}/${dateAverageCostsShouldCoverUntilYear}`
     : '01/01/2025';
-  req.session.data['date-actual-costs-should-cover-until'] = dateActualCostsShouldCoverUntil;
+  req.session.data['date-actual-costs-should-cover-until'] = dateAverageCostsShouldCoverUntil;
 
 
   // Store the duplicated global IMO reference and the duplicated individual IMO number
@@ -2199,13 +2199,11 @@ router.get([/credit-notes/], function(req, res) {
 
   }
 
-
-  // Check whether the credit note has just been created
+  // Show the notification once, then remove it from session data
   const showInvoicesAddedNotification =
     data.averageCostCreditNoteNotification &&
     data.averageCostCreditNoteNotification.status === 'Invoices added';
 
-  // Remove the notification after retrieving it
   if (showInvoicesAddedNotification) {
     delete data.averageCostCreditNoteNotification;
   }
@@ -3116,6 +3114,456 @@ router.post([/generate-s105/], function (req, res) {
 });
 
 
+// Add an S107 contestation //
+
+// View S107 contestation details and workflow status
+router.get([/s107-contestations/], function(req, res) {
+
+  const data = req.session.data;
+
+  // -----------------------------------------
+  // Retrieve contested invoices and statuses
+  // -----------------------------------------
+
+  const contestedInvoices = data.s107ContestedInvoices || ['384211'];
+  const invoiceStatuses = data.s107InvoiceStatuses || {};
+
+  // -----------------------------------------
+  // Check whether invoices have been reviewed
+  // -----------------------------------------
+
+  const anyInvoiceDecided = contestedInvoices.some(invoiceId =>
+    invoiceStatuses[invoiceId] === 'Accepted' ||
+    invoiceStatuses[invoiceId] === 'Rejected'
+  );
+
+  const allInvoicesReviewed = contestedInvoices.length > 0 &&
+    contestedInvoices.every(invoiceId =>
+      invoiceStatuses[invoiceId] === 'Accepted' ||
+      invoiceStatuses[invoiceId] === 'Rejected'
+    );
+
+  // -----------------------------------------
+  // Calculate overall S107 workflow status
+  // -----------------------------------------
+
+  if (
+    data['date-s108-sent-to-ms'] &&
+    data['s108-sent-to-ms-by']
+  ) {
+
+    data.s107WorkflowStatus = 'Complete';
+
+  } else if (data['s108-created'] === 'Yes') {
+
+    data.s107WorkflowStatus = 'Ready to send';
+
+  } else if (anyInvoiceDecided) {
+
+    data.s107WorkflowStatus = 'In progress';
+
+  } else {
+
+    data.s107WorkflowStatus = 'To review';
+
+  }
+
+  // -----------------------------------------
+  // Original S105 credit note details
+  // -----------------------------------------
+
+  const summary = calculateAverageCostCreditNoteSummary(data);
+
+  const totalInvoiceCount = summary.totalInvoiceCount || 3;
+  const totalCreditedMonths = summary.totalCreditedMonths || 0;
+
+  const dateS105SentToMS =
+    data['date-s105-sent-to-ms'] || '17/12/2026';
+
+  // -----------------------------------------
+  // S107 contestation details
+  // -----------------------------------------
+
+  const dateS107ContestationReceived =
+    data['date-s107-contestation-received'] || '18/12/2026';
+
+  const dateOnS107ContestationLetter =
+    data['date-on-s107-contestation-letter'] || '18/12/2026';
+
+  const s107NumberOfContestedInvoices =
+    data['s107-number-of-contested-invoices'] || 1;
+
+  const rawContestedMonths = String(
+    data['s107-months-contested'] || '2'
+  ).replace(/[£,]/g, '');
+
+  const contestedMonths = parseFloat(rawContestedMonths);
+
+  const s107MonthsContested = Number.isFinite(contestedMonths)
+    ? contestedMonths
+    : 2;
+
+  // -----------------------------------------
+  // Render S107 contestation overview
+  // -----------------------------------------
+
+  res.render('version-48/uk-claims/resubmissions/s107-contestations', {
+  data,
+  contestedInvoices,
+  invoiceStatuses,
+  allInvoicesReviewed,
+  totalInvoiceCount,
+  totalCreditedMonths,
+  dateS105SentToMS,
+  dateS107ContestationReceived,
+  dateOnS107ContestationLetter,
+  s107NumberOfContestedInvoices,
+  s107MonthsContested,
+  s107WorkflowStatus: data.s107WorkflowStatus
+});
+
+});
 
 
+// Add new S107 contestation
+router.post([/add-s107-contestation/], function(req, res) {
+
+  const data = req.session.data;
+
+  // Date S107 contestation received
+  const s107ReceivedDay =
+    req.body['date-s107-contestation-received-day'];
+
+  const s107ReceivedMonth =
+    req.body['date-s107-contestation-received-month'];
+
+  const s107ReceivedYear =
+    req.body['date-s107-contestation-received-year'];
+
+  const dateS107ContestationReceived =
+    s107ReceivedDay && s107ReceivedMonth && s107ReceivedYear
+      ? `${s107ReceivedDay}/${s107ReceivedMonth}/${s107ReceivedYear}`
+      : '18/12/2026';
+
+  data['date-s107-contestation-received'] =
+    dateS107ContestationReceived;
+
+
+  // Date on S107 contestation letter
+  const s107LetterDay =
+    req.body['date-on-s107-contestation-letter-day'];
+
+  const s107LetterMonth =
+    req.body['date-on-s107-contestation-letter-month'];
+
+  const s107LetterYear =
+    req.body['date-on-s107-contestation-letter-year'];
+
+  const dateS107ContestationLetter =
+    s107LetterDay && s107LetterMonth && s107LetterYear
+      ? `${s107LetterDay}/${s107LetterMonth}/${s107LetterYear}`
+      : '18/12/2026';
+
+  data['date-on-s107-contestation-letter'] =
+    dateS107ContestationLetter;
+
+
+  // Store the number of contested invoices
+  data['s107-number-of-contested-invoices'] =
+    req.body['s107-number-of-contested-invoices'];
+
+
+  // Store the number of months contested
+  data['s107-months-contested'] =
+    req.body['s107-months-contested'];
+
+
+  // Redirect to upload S107
+  res.redirect(
+    '/version-48/uk-claims/resubmissions/upload-s107'
+  );
+
+});
+
+// Upload the S107 XML file
+router.post([/upload-s107/], function(req, res) {
+
+  // Redirect to check the uploaded file is correct
+  res.redirect('/version-48/uk-claims/resubmissions/check-s107-upload');
+});
+
+// Check the uploaded file is correct
+router.post([/check-s107-upload/], function(req, res) {
+
+  // Redirect to Uploading screen
+  res.redirect('/version-48/uk-claims/resubmissions/pause-uploading-s107-invoices');
+});
+
+// Check the uploaded file is correct
+router.post([/pause-uploading-s107-invoices/], function(req, res) {
+
+  // Redirect to Uploading screen
+  res.redirect('/version-48/uk-claims/resubmissions/confirm-contested-invoices');
+});
+
+// Confirm contested invoices
+router.post([/confirm-contested-invoices/], function(req, res) {
+
+  const data = req.session.data;
+
+  data['add-new-s107'] = 'yes';
+
+  // Alexander's invoice ID
+  const invoiceId = '384211';
+
+  // Record the invoice included in this S107
+  data.s107ContestedInvoices = [invoiceId];
+
+  // Record contested months
+  data.s107ContestedMonths = data.s107ContestedMonths || {};
+  data.s107ContestedMonths[invoiceId] = 2;
+
+  // Set initial contestation status
+  data.s107InvoiceStatuses = data.s107InvoiceStatuses || {};
+  data.s107InvoiceStatuses[invoiceId] = 'Contested';
+
+  // Store contestation details
+  data.s107InvoiceDetails = data.s107InvoiceDetails || {};
+
+  data.s107InvoiceDetails[invoiceId] = {
+    contestedMonths: 2,
+    decision: '',
+    remainingMonths: 7,
+    reasonForRejection: ''
+  };
+
+  data['invoice-contested'] = 'yes';
+  data.creditNoteStatus = 's107-received';
+
+  res.redirect(
+    '/version-48/uk-claims/resubmissions/confirmation-s107-added'
+  );
+
+});
+
+// Review contested invoices
+router.post([/confirmation-s107-added/], function(req, res) {
+
+  // Redirect to the confirmation screen
+  res.redirect('/version-48/uk-claims/resubmissions/invoices-in-s107-contestation');
+});
+
+// View invoices in S107 contestation and save acceptance
+router.get([/invoices-in-s107-contestation/], function(req, res) {
+
+  const data = req.session.data;
+
+  // Identify selected invoice
+  const invoiceId = String(
+    req.query['invoice-id'] || '384211'
+  );
+
+  // -----------------------------------------
+  // Save acceptance
+  // -----------------------------------------
+
+  data.s107InvoiceStatuses = data.s107InvoiceStatuses || {};
+  data.s107InvoiceDetails = data.s107InvoiceDetails || {};
+
+  if (req.query['invoice-accepted'] === 'yes') {
+
+    const details = data.s107InvoiceDetails[invoiceId] || {};
+
+    data.s107InvoiceStatuses[invoiceId] = 'Accepted';
+
+    data.s107InvoiceDetails[invoiceId] = {
+      ...details,
+      contestedMonths: 2,
+      decision: 'Accepted',
+      remainingMonths: 5,
+      reasonForRejection: ''
+    };
+
+  }
+
+  // -----------------------------------------
+  // Retrieve contested invoices and statuses
+  // -----------------------------------------
+
+  const contestedInvoices = data.s107ContestedInvoices || ['384211'];
+  const invoiceStatuses = data.s107InvoiceStatuses;
+
+  const allInvoicesReviewed = contestedInvoices.length > 0 &&
+    contestedInvoices.every(id =>
+      invoiceStatuses[id] === 'Accepted' ||
+      invoiceStatuses[id] === 'Rejected'
+    );
+
+  const anyInvoiceDecided = contestedInvoices.some(id =>
+    invoiceStatuses[id] === 'Accepted' ||
+    invoiceStatuses[id] === 'Rejected'
+  );
+
+  // -----------------------------------------
+  // Calculate workflow status
+  // -----------------------------------------
+
+  if (data['date-s108-sent-to-ms'] && data['s108-sent-to-ms-by']) {
+    data.s107WorkflowStatus = 'Complete';
+
+  } else if (data['s108-created'] === 'Yes') {
+    data.s107WorkflowStatus = 'Ready to send';
+
+  } else if (anyInvoiceDecided) {
+    data.s107WorkflowStatus = 'In progress';
+
+  } else {
+    data.s107WorkflowStatus = 'To review';
+  }
+
+  // -----------------------------------------
+  // Render invoices
+  // -----------------------------------------
+
+  res.render(
+    'version-48/uk-claims/resubmissions/invoices-in-s107-contestation',
+    {
+      data,
+      contestedInvoices,
+      invoiceStatuses,
+      allInvoicesReviewed,
+      s107WorkflowStatus: data.s107WorkflowStatus
+    }
+  );
+
+});
+
+// Accept S107 contestation
+router.get([/accept-s107-contestation/], function(req, res) {
+
+  const data = req.session.data;
+  const invoiceId = String(req.query['invoice-id'] || '384211');
+
+  data.averageCostS107InvoiceStatuses =
+    data.averageCostS107InvoiceStatuses || {};
+
+  data.averageCostContestationDetails =
+    data.averageCostContestationDetails || {};
+
+  const details =
+    data.averageCostContestationDetails[invoiceId] || {};
+
+  data.averageCostS107InvoiceStatuses[invoiceId] = 'Accepted';
+
+  data.averageCostContestationDetails[invoiceId] = {
+    ...details,
+    contestedMonths: 2,
+    decision: 'Accepted',
+    remainingMonths: 5,
+    reasonForRejection: ''
+  };
+
+  res.redirect(
+    '/version-48/uk-claims/resubmissions/invoices-within-s107-contestation'
+  );
+
+});
+
+// Enter reason for rejecting S107 contestation
+router.post([/reason-for-rejecting-s107-contestation/], function(req, res) {
+
+  const data = req.session.data;
+
+  const invoiceId = String(
+    req.body['invoice-id'] ||
+    data['s107-current-invoice-id'] ||
+    '384211'
+  );
+
+  data['s107-current-invoice-id'] = invoiceId;
+
+  data.s107InvoiceDetails = data.s107InvoiceDetails || {};
+  data.s107InvoiceDetails[invoiceId] =
+    data.s107InvoiceDetails[invoiceId] || {};
+
+  const rejectionReason =
+    req.body['reason-for-rejecting-contestation'];
+
+  if (rejectionReason !== undefined) {
+
+    data.s107InvoiceDetails[invoiceId].reasonForRejection =
+      rejectionReason;
+
+    data['s107-reason-for-rejecting-contestation'] =
+      rejectionReason;
+
+  }
+
+  res.redirect(
+    '/version-48/uk-claims/resubmissions/cya-reject-s107-contestation'
+  );
+
+});
+
+// Display S107 rejection check-your-answers
+router.get([/cya-reject-s107-contestation/], function(req, res) {
+
+  const data = req.session.data;
+
+  const invoiceId =
+    data['s107-current-invoice-id'] || '384211';
+
+  data.s107InvoiceDetails = data.s107InvoiceDetails || {};
+  data.s107InvoiceDetails[invoiceId] =
+    data.s107InvoiceDetails[invoiceId] || {};
+
+  res.render(
+    'version-48/uk-claims/resubmissions/cya-reject-s107-contestation',
+    {
+      data,
+      invoiceId,
+      rejectionReason:
+        data.s107InvoiceDetails[invoiceId].reasonForRejection || ''
+    }
+  );
+
+});
+
+// Confirm rejection of S107 contestation
+router.post([/cya-reject-s107-contestation/], function(req, res) {
+
+  const data = req.session.data;
+
+  const invoiceId =
+    data['s107-current-invoice-id'] || '384211';
+
+  const rejectionReason =
+    data.s107InvoiceDetails?.[invoiceId]?.reasonForRejection ||
+    data['s107-reason-for-rejecting-contestation'] ||
+    '';
+
+  // Ensure invoice details exist
+  data.s107InvoiceDetails = data.s107InvoiceDetails || {};
+  data.s107InvoiceDetails[invoiceId] =
+    data.s107InvoiceDetails[invoiceId] || {};
+
+  // Save rejection details
+  data.s107InvoiceDetails[invoiceId] = {
+    ...data.s107InvoiceDetails[invoiceId],
+    contestedMonths: 2,
+    decision: 'Rejected',
+    remainingMonths: 7,
+    reasonForRejection: rejectionReason
+  };
+
+  // Update invoice status
+  data.s107InvoiceStatuses = data.s107InvoiceStatuses || {};
+  data.s107InvoiceStatuses[invoiceId] = 'Rejected';
+
+  // Return to S107 invoice list
+  res.redirect(
+    '/version-48/uk-claims/resubmissions/invoices-in-s107-contestation'
+  );
+
+});
 module.exports = router;

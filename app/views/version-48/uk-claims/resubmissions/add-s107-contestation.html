@@ -1,0 +1,247 @@
+<!-- Use this page as the index for your project -->
+
+<!-- ADDING CUSTOM CSS - Add your custom CSS or Sass in /app/assets/sass/main.scss -->
+
+<!-- Extends the layout from /views/layout.html -->
+{% extends 'layout-sidebar.html' %}
+<!-- 
+  In /views/layout.html you can:
+    - change the header and footer 
+    - add custom CSS and JavaScript
+-->
+
+<!-- Set the page title inside the pageTitle block -->
+{% block pageTitle %}
+S107 contestation details
+{% endblock %}
+
+{% block beforeContent %}
+<nav class="nhsuk-breadcrumb" aria-label="Breadcrumb">
+  <div class="nhsuk-width-container-fluid">
+    <div class="nhsuk-grid-row">
+      <div class="nhsuk-grid-column-full">
+        <ol class="nhsuk-breadcrumb__list">
+          <li class="nhsuk-breadcrumb__list-item">
+            <a class="nhsuk-breadcrumb__link" href="../uk-claims-search-average-cost">
+              UK claims (Average cost search)
+            </a>
+          </li>
+          <li class="nhsuk-breadcrumb__list-item">
+            <a class="nhsuk-breadcrumb__link" href="../uk-claims-search-results-found">
+              Search results
+            </a>
+          </li>
+          <li class="nhsuk-breadcrumb__list-item">
+            <a class="nhsuk-breadcrumb__link" href="credit-notes">
+              View Claim ID (Credit notes)
+            </a>
+          </li>
+          <li class="nhsuk-breadcrumb__list-item">
+            View Credit note ID (S107 contestations)
+          </li>
+        </ol>
+      </div>
+    </div>
+
+    <a class="nhsuk-back-link" href="credit-notes">
+      <span class="nhsuk-u-visually-hidden">Back to </span>
+      View Claim ID (Credit notes)
+    </a>
+  </div>
+</nav>
+{% endblock %}
+
+<!-- Your page content goes inside the content block -->
+<!-- More info and code for the page layout can be found at https://beta.nhs.uk/service-manual/styles-components-patterns/layout -->
+{% block content %}
+<div class="nhsBSA-sidebar-container">
+    <div class="nhsBSA-sidebar-wrapper">
+      <div class="nhsBSA-sidebar-content">
+        <div class="nhsuk-width-container-fluid">
+          <div class="nhsuk-main-wrapper" id="maincontent">
+
+            
+            <div class="nhsuk-grid-row">
+              <div class="nhsuk-grid-column-full">
+                <h1 class="nhsuk-heading-xl">
+                  S107 contestation details
+                </h1>
+              </div>
+            </div>
+
+            <form action="add-s107-contestation"  method="post">
+
+            <div class="nhsuk-grid-row">
+              <div class="nhsuk-grid-column-one-half">
+
+                <div
+                  style="border: 3px; border-style: solid; border-color:lightgray; background-color:rgb(252, 252, 252); padding:20px 20px 1px 20px;">
+
+                  <h2 class="nhsuk-heading-m">
+                    S105 master - Global note CRN
+                  </h2>
+
+                  <dl class="nhsuk-summary-list">
+                    <div class="nhsuk-summary-list__row">
+                      <dt class="nhsuk-summary-list__key">
+                        Global CLA reference creditor liaison body
+                      </dt>
+                      <dd class="nhsuk-summary-list__value">
+                        123456
+                      </dd>
+                    </div>
+
+                    <div class="nhsuk-summary-list__row">
+                      <dt class="nhsuk-summary-list__key">
+                        Global CRN reference creditor liaison body
+                      </dt>
+                      <dd class="nhsuk-summary-list__value">
+                        UK:UK033
+                      </dd>
+                    </div>
+
+                    <div class="nhsuk-summary-list__row">
+                      <dt class="nhsuk-summary-list__key">
+                        Total number of invoices in credit note
+                      </dt>
+                      <dd class="nhsuk-summary-list__value">
+                        2
+                      </dd>
+                    </div>
+                  </dl>
+
+                  <h3 class="nhsuk-heading-s">
+                    Total number of months in credit note
+                  </h3>
+
+                  <dl class="nhsuk-summary-list">
+                    <div class="nhsuk-summary-list__row">
+                      <dt class="nhsuk-summary-list__key">
+                        Months
+                      </dt>
+                      <dd class="nhsuk-summary-list__value">
+                        {{ totalMonthsCredited }}
+                      </dd>
+                    </div>
+
+                    <div class="nhsuk-summary-list__row">
+                      <dt class="nhsuk-summary-list__key">
+                        Date sent to member state
+                      </dt>
+                      <dd class="nhsuk-summary-list__value">
+                        {{ dateS105SentToMS }}
+                      </dd>
+                    </div>
+                  </dl>
+
+                </div>
+              </div>
+
+
+              <div class="nhsuk-grid-column-one-half">
+
+                <div style="border: 3px; border-style: solid; border-color:lightgray; background-color:rgb(252, 252, 252); padding:20px 20px 1px 20px;">
+
+                  <div class="nhsuk-form-group">
+                    <label class="nhsuk-label" for="date-s107-contestation-received-label">
+                      <b>S107 (contestation letter) received on</b>
+                    </label>
+                    <div class="nhsuk-hint">
+                      For example, 31 3 2022
+                    </div>
+
+                    <div class="nhsuk-date-input" id="date-s107-contestation-received">
+                      <div class="nhsuk-date-input__item">
+                        <div class="nhsuk-form-group">
+                          <label class="nhsuk-label nhsuk-date-input__label" for="date-s107-contestation-received-day">
+                            Day
+                          </label>
+                          <input class="nhsuk-input nhsuk-date-input__input nhsuk-input--width-2" id="date-s107-contestation-received-day" name="date-s107-contestation-received-day" type="text" pattern="[0-9]*" inputmode="numeric">
+                        </div>
+                      </div>
+                      <div class="nhsuk-date-input__item">
+                        <div class="nhsuk-form-group">
+                          <label class="nhsuk-label nhsuk-date-input__label" for="date-s107-contestation-received-month">
+                            Month
+                          </label>
+                          <input class="nhsuk-input nhsuk-date-input__input nhsuk-input--width-2" id="date-s107-contestation-received-month" name="date-s107-contestation-received-month" type="text" pattern="[0-9]*" inputmode="numeric">
+                        </div>
+                      </div>
+                      <div class="nhsuk-date-input__item">
+                        <div class="nhsuk-form-group">
+                          <label class="nhsuk-label nhsuk-date-input__label" for="date-s107-contestation-received-year">
+                            Year
+                          </label>
+                          <input class="nhsuk-input nhsuk-date-input__input nhsuk-input--width-4" id="date-s107-contestation-received-year" name="date-s107-contestation-received-year" type="text" pattern="[0-9]*" inputmode="numeric">
+                        </div>
+                      </div>
+                    </div>
+
+                  </div>
+
+
+                  <div class="nhsuk-form-group">
+                    <label class="nhsuk-label" for="s107-number-of-contested-invoices-label">
+                      <b>Number of contested invoices</b>
+                    </label>
+                    <input class="nhsuk-input nhsuk-input--width-10" id="s107-number-of-contested-invoices" name="s107-number-of-contested-invoices" type="text" inputmode="numeric">
+                  </div>
+
+
+                  <div class="nhsuk-form-group">
+                    <label class="nhsuk-label" for="s107-value-contested-label">
+                      <b>Months contested</b>
+                    </label>
+                    <div class="nhsuk-input-wrapper">
+                      <input class="nhsuk-input nhsuk-input--width-5" id="s107-value-contested" name="s107-value-contested" type="text" inputmode="numeric">
+                    </div>
+                  </div>
+
+
+                  <div class="nhsuk-form-group">
+                    <label class="nhsuk-label" for="date-on-s107-contestation-letter-label">
+                      <b>Date on S107 (contestation letter) from member state</b>
+                    </label>
+
+                    <div class="nhsuk-date-input" id="date-on-s107-contestation-letter">
+                      <div class="nhsuk-date-input__item">
+                        <div class="nhsuk-form-group">
+                          <label class="nhsuk-label nhsuk-date-input__label" for="date-on-s107-contestation-letter-day">
+                            Day
+                          </label>
+                          <input class="nhsuk-input nhsuk-date-input__input nhsuk-input--width-2" id="date-on-s107-contestation-letter-day" name="date-on-s107-contestation-letter-day" type="text" pattern="[0-9]*" inputmode="numeric">
+                        </div>
+                      </div>
+                      <div class="nhsuk-date-input__item">
+                        <div class="nhsuk-form-group">
+                          <label class="nhsuk-label nhsuk-date-input__label" for="date-on-s107-contestation-letter-month">
+                            Month
+                          </label>
+                          <input class="nhsuk-input nhsuk-date-input__input nhsuk-input--width-2" id="date-on-s107-contestation-letter-month" name="date-on-s107-contestation-letter-month" type="text" pattern="[0-9]*" inputmode="numeric">
+                        </div>
+                      </div>
+                      <div class="nhsuk-date-input__item">
+                        <div class="nhsuk-form-group">
+                          <label class="nhsuk-label nhsuk-date-input__label" for="date-on-s107-contestation-letter-year">
+                            Year
+                          </label>
+                          <input class="nhsuk-input nhsuk-date-input__input nhsuk-input--width-4" id="date-on-s107-contestation-letter-year" name="date-on-s107-contestation-letter-year" type="text" pattern="[0-9]*" inputmode="numeric">
+                        </div>
+                      </div>
+                    </div>
+
+                  </div>
+
+              
+                  <button class="nhsuk-button" type="submit">
+                    Continue
+                  </button>
+
+                </form>
+
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

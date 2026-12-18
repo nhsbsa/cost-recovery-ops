@@ -1,0 +1,321 @@
+<!-- Use this page as the index for your project -->
+
+<!-- ADDING CUSTOM CSS - Add your custom CSS or Sass in /app/assets/sass/main.scss -->
+
+<!-- Extends the layout from /views/layout.html -->
+{% extends 'layout-sidebar.html' %}
+<!-- 
+  In /views/layout.html you can:
+    - change the header and footer 
+    - add custom CSS and JavaScript
+-->
+
+<!-- Set the page title inside the pageTitle block -->
+{% block pageTitle %}
+Invoices included in contestation ID 3111911
+{% endblock %}
+
+<!-- Breadcrumb goes inside the beforeContent block -->
+{% block beforeContent %}
+<!--start breadcrumb-->
+<nav class="nhsuk-breadcrumb" aria-label="Breadcrumb">
+  <div class="nhsuk-width-container-fluid">
+    <div class="nhsuk-grid-row">
+      <div class="nhsuk-grid-column-full">
+
+        <ol class="nhsuk-breadcrumb__list">
+          <li class="nhsuk-breadcrumb__list-item">
+            <a class="nhsuk-breadcrumb__link" href="../uk-claims-search-average-cost">UK claims (Average cost search)</a>
+          </li>
+          <li class="nhsuk-breadcrumb__list-item">
+            <a class="nhsuk-breadcrumb__link" href="../uk-claims-search-results-found">Search results</a>
+          </li>
+          <li class="nhsuk-breadcrumb__list-item">
+            <a class="nhsuk-breadcrumb__link" href="credit-notes">View Claim ID (Credit notes)</a>
+          </li>
+          <li class="nhsuk-breadcrumb__list-item">
+            <a class="nhsuk-breadcrumb__link" href="s107-contestations">View Credit note ID (S107 contestations)</a>
+          </li>
+          <li class="nhsuk-breadcrumb__list-item">View Contestation ID (Invoices included)</li>
+        </ol>
+      </div>
+    </div>
+
+    <a class="nhsuk-back-link" href="invoices-within-credit-note">
+      <span class="nhsuk-u-visually-hidden">Back to </span>
+      View Credit note ID (Invoices included)
+    </a>
+
+  </div>
+</nav>
+<!--end breadcrumb-->
+{% endblock %}
+
+<!-- Your page content goes inside the content block -->
+<!-- More info and code for the page layout can be found at https://beta.nhs.uk/service-manual/styles-components-patterns/layout -->
+{% block content %}
+
+{% set invoiceStatus = (data.s107InvoiceStatuses or {})['Alexander'] %}
+
+{# Check whether the invoice has been reviewed #}
+{% set allInvoicesReviewed = (
+  invoiceStatus == 'Accepted' or
+  invoiceStatus == 'Rejected'
+) %}
+
+<div class="nhsBSA-sidebar-container">
+    <div class="nhsBSA-sidebar-wrapper">
+      <div class="nhsBSA-sidebar-content">
+        <div class="nhsuk-width-container-fluid">
+          <div class="nhsuk-main-wrapper" id="maincontent">
+
+            
+
+            
+            {% if invoiceStatus == 'Accepted' or invoiceStatus == 'Rejected' %}
+
+              <div class="nhsuk-notification-banner nhsuk-notification-banner--success"
+                  role="alert"
+                  aria-labelledby="nhsuk-notification-banner-title"
+                  data-module="nhsuk-notification-banner">
+
+                <div class="nhsuk-notification-banner__header">
+                  <h2 class="nhsuk-notification-banner__title" id="nhsuk-notification-banner-title">
+                    Success
+                  </h2>
+                </div>
+
+                <div class="nhsuk-notification-banner__content">
+                  <h3 class="nhsuk-notification-banner__heading">
+                    Contested invoice 384211 {{ invoiceStatus | lower }}.
+                  </h3>
+                </div>
+
+              </div>
+
+            {% endif %}
+
+
+            <div class="nhsuk-grid-row">
+              <div class="nhsuk-grid-column-full">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                  <div>
+                    <h1 class="nhsuk-heading-l" style="margin-bottom: 20px;">
+                        Claim ID 123456 - Credit note ID 1114811<br>
+                        Invoices included in Contestation ID 3111911
+                    </h1>
+                  </div>
+                  {% if allInvoicesReviewed and data['s108-created'] != 'Yes' %}
+                    <form action="confirm-invoices-for-s108" method="post">
+                      <button class="nhsuk-button" type="submit">
+                        Create S108 reply
+                      </button>
+                    </form>
+                  {% endif %}
+                </div>
+              </div>
+            </div>
+            
+            
+            <nav class="nhsuk-secondary-navigation" aria-label="Primary navigation" style="background-color:#f0f4f5;">
+              <ul class="nhsuk-secondary-navigation__list">
+                <li class="nhsuk-secondary-navigation__item">
+                  <a class="nhsuk-secondary-navigation__link" aria-current="page" href="invoices-in-s107-contestation">Invoices included</a>
+                    <span class="nhsuk-u-visually-hidden">View the invoices included in Contestation ID 3111911</span>
+                </li>
+
+                <li class="nhsuk-secondary-navigation__item">
+                  <a class="nhsuk-secondary-navigation__link" href="s107-contestation-and-s108-reply">S107 contestation and S108 reply</a>
+                    <span class="nhsuk-u-visually-hidden">View the S107 contestation and S108 reply for Contestation ID 3111911</span>
+                </li>
+
+                <li class="nhsuk-secondary-navigation__item">
+                  <a class="nhsuk-secondary-navigation__link" href="s107-contestation-history">Contestation history</a>
+                    <span class="nhsuk-u-visually-hidden">View the history of Contestation ID 3111911</span>
+                </li>
+              </ul>
+            </nav>
+
+            <hr style="border-bottom:1px solid #ccc; margin:0">
+            <!--end secondary navigation-->
+
+            <br><br>
+            
+
+            <!-- start search-->
+          <div class="nhsuk-grid-row">
+            <div class="nhsuk-grid-column-two-thirds">
+              <div class="nhsuk-hint">
+                Search for a single invoice using the invoice ID number or a person's last name.
+                Search for up to 8 invoices at once by separating each invoice ID number with a comma.
+                For example, 10637, 16095, 17011
+              </div>
+
+              <div class="nhsuk-search-input-button">
+                <input class="nhsuk-search__input-invoices nhsuk-input nhsuk-input--width-30" id="filterSearchClaimInvoices" name="filterSearchClaimInvoices" type="search" autocomplete="off" value="">
+                <button class="nhsuk-button nhsuk-button--small" data-module="nhsuk-button" type="submit">
+                  Search
+                </button>
+              </div>
+
+            </div>
+          </div>
+          <!--end search-->
+
+          <details class="nhsuk-details">
+            <summary class="nhsuk-details__summary">
+              <span class="nhsuk-details__summary-text">
+                Filter by status
+              </span>
+            </summary>
+              <div class="nhsuk-details__text">
+                <p>Select all status that you want to filter the invoices by.</p>
+                <div class="nhsuk-checkboxes">
+        
+                  <div class="nhsuk-checkboxes__item">
+                    <input class="nhsuk-checkboxes__input" id="contested" name="invoices-within-credit-note-status" type="checkbox">
+                    <label class="nhsuk-label nhsuk-checkboxes__label" for="contested">
+                      Contested
+                    </label>
+                  </div>
+            
+                  <div class="nhsuk-checkboxes__item">
+                    <input class="nhsuk-checkboxes__input" id="accepted" name="invoices-within-credit-note-status" type="checkbox">
+                    <label class="nhsuk-label nhsuk-checkboxes__label" for="accepted">
+                      Accepted
+                    </label>
+                  </div>
+        
+                  <div class="nhsuk-checkboxes__item">
+                    <input class="nhsuk-checkboxes__input" id="rejected" name="invoices-within-credit-note-status" type="checkbox">
+                    <label class="nhsuk-label nhsuk-checkboxes__label" for="rejected">
+                      Rejected
+                    </label>
+                  </div>
+                </div>
+                <br>
+                <a href="#"><button  class="nhsuk-button" type="submit">
+                  Apply
+                </button></a>
+              </div>
+            </details>
+
+            <form action="invoices-in-s107-contestation" method="post">
+        
+
+            {% set showStatusColumn = (
+              (data.s107InvoiceStatuses or {})['Alexander'] == 'Contested'
+            ) %}
+            
+            
+            {# Invoice data #}
+            {% set invoices = [
+              {
+                invoiceId: '384211',
+                firstName: 'Alexander',
+                lastName: 'James',
+                creditedMonths: 7,
+                contestedMonths: 2,
+                status: 'Contested',
+                reasonForContestation: 'The claim has been contested [03]'
+              }
+            ] %}
+
+            <!-- Start of invoices table -->
+            <table role="table" id="s107InvoicesTable" class="nhsuk-table-responsive">
+
+              <thead role="rowgroup" class="nhsuk-table__head">
+                <tr role="row">
+                  <th scope="col">Invoice ID</th>
+                  <th scope="col">First names</th>
+                  <th scope="col">Last name</th>
+                  <th scope="col">Credited months</th>
+                  <th scope="col">Contested months</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Action</th>
+                </tr>
+              </thead>
+
+              <tbody class="nhsuk-table__body">
+
+              {% for invoice in invoices %}
+
+                {# Get the status and contested amount for this invoice #}
+                {% set status = (data.s107InvoiceStatuses or {})[invoice.firstName] %}
+                {% set contestedAmount = (data.contestedAmounts or {})[invoice.firstName] | default(0) | float %}
+
+                {# Get the credited months #}
+                {% set creditedMonths = invoice.creditedMonths | default(invoice.currentMonths) | float %}
+
+                {# Calculate the current months after contestation #}
+                {% if status == 'Contested' %}
+                  {% set currentMonths = creditedMonths - contestedAmount %}
+                {% else %}
+                  {% set currentMonths = creditedMonths %}
+                {% endif %}
+
+                <tr role="row" class="nhsuk-table__row">
+                    <td role="cell" class="nhsuk-table__cell">
+                      <span class="nhsuk-table-responsive__heading">
+                        Invoice ID
+                      </span>
+                      {{ invoice.invoiceId }}
+                    </td>
+
+                    <td role="cell" class="nhsuk-table__cell">
+                      <span class="nhsuk-table-responsive__heading">First names</span>
+                      {{ invoice.firstName }}
+                    </td>
+
+                    <td role="cell" class="nhsuk-table__cell">
+                      <span class="nhsuk-table-responsive__heading">Last name</span>
+                      {{ invoice.lastName }}
+                    </td>
+                    
+                    <td role="cell" class="nhsuk-table__cell">
+                      <span class="nhsuk-table-responsive__heading">Credited months</span>
+                      {{ invoice.creditedMonths }}
+                    </td>
+
+                    <td role="cell" class="nhsuk-table__cell">
+                      <span class="nhsuk-table-responsive__heading">Contested months</span>
+                      {{ invoice.contestedMonths }}
+                    </td>
+                    
+                    <td role="cell" class="nhsuk-table__cell">
+                      <span class="nhsuk-table-responsive__heading">Status</span>
+                      {% if status == 'Accepted' %}
+                        <strong class="nhsuk-tag nhsuk-tag--green">Accepted</strong>
+                      {% elif status == 'Rejected' %}
+                        <strong class="nhsuk-tag nhsuk-tag--red">Rejected</strong>
+                      {% else%}
+                        <strong class="nhsuk-tag nhsuk-tag--grey">Contested</strong>
+                      {% endif %}
+                    </td>
+
+                    <td role="cell" class="nhsuk-table__cell">
+                      <span class="nhsuk-table-responsive__heading">Action</span>
+                      <a href="credit-note-invoice?credit-note-invoice={{ invoice.firstName }}&invoice-contested=yes">
+                        View invoice
+                      </a>
+                    </td>
+
+                  </tr>
+
+                {% endfor %}
+
+              </tbody>
+            </table>
+            <!-- End of invoice table -->
+
+
+
+          </form>
+
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
