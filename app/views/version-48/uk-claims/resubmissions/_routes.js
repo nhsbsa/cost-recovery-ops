@@ -26,53 +26,56 @@ router.get([/claim-history/], function (req, res) {
 
 // Average Cost Resubmissions //
 
-// Set invoice month values per person (used for claim-summary totals)
-const invoiceMonths = {
-  'Jane': 0,
-  'John': 4,
-};
 
 // Helper to check if all invoices have a status set
 function allInvoicesHaveStatus(statuses, expectedCount) {
   return Object.keys(statuses).length === expectedCount &&
-         Object.values(statuses).every(status => status !== '');
+    Object.values(statuses).every(status => status !== '');
 }
+
 
 // Calculate the Average Cost claim running total
 function calculateAverageCostClaimRunningTotal(data) {
 
   const originalInvoiceCount = 50;
   const originalMonthsClaimed = 500;
-  const existingWithdrawnMonths = 6;
 
-  const invoiceStatuses =
-    data.averageCostInvoiceStatuses || {};
+  // Existing resubmission scenario totals
+  const originalContestedInvoices = 2;
+  const originalMaintainedMonths = 1;
+  const originalWithdrawnMonths = 6;
 
-  const invoiceDetails =
-    data.averageCostCreditedInvoiceDetails || {};
+  const invoiceStatuses = data.averageCostInvoiceStatuses || {};
+  const invoiceDetails = data.averageCostCreditedInvoiceDetails || {};
+  const s107Statuses = data.s107InvoiceStatuses || {};
+  const s107Details = data.s107InvoiceDetails || {};
 
-  const contestationDetails =
-    data.averageCostContestationDetails || {};
+  const madelineInvoiceId = '394829';
+  const alexanderInvoiceId = '384211';
 
-  let invoicesCredited = 0;
-  let grossMonthsCredited = 0;
-  let acceptedContestedMonths = 0;
-  let netMonthsCredited = 0;
+  const creditedInvoices = {};
 
+  // Calculate credited months for all other invoices.
   Object.keys(invoiceStatuses).forEach(invoiceId => {
+
+    if (
+      invoiceId === madelineInvoiceId ||
+      invoiceId === alexanderInvoiceId
+    ) {
+      return;
+    }
 
     if (invoiceStatuses[invoiceId] !== 'Credited') {
       return;
     }
 
     const details = invoiceDetails[invoiceId] || {};
-    const contestation = contestationDetails[invoiceId] || {};
-
-    let monthsCredited = 0;
 
     const partialCredit = String(
       details['partially-credit-invoice'] || ''
     ).trim().toLowerCase();
+
+    let monthsCredited = 0;
 
     if (partialCredit === 'yes') {
 
@@ -91,48 +94,179 @@ function calculateAverageCostClaimRunningTotal(data) {
         : 0;
     }
 
-    const acceptedMonths =
-      contestation.decision === 'Accepted'
-        ? Number(contestation.contestedMonths) || 0
-        : 0;
-
-    const netMonths = Math.max(
-      0,
-      monthsCredited - acceptedMonths
-    );
-
-    if (netMonths > 0) {
-      invoicesCredited++;
-    }
-
-    grossMonthsCredited += monthsCredited;
-    acceptedContestedMonths += acceptedMonths;
-    netMonthsCredited += netMonths;
+    creditedInvoices[invoiceId] = monthsCredited;
 
   });
+
+
+  // Calculate Madeline's credited months.
+  const madelineDetails = invoiceDetails[madelineInvoiceId] || {};
+
+  const madelinePartialCredit = String(
+    madelineDetails['partially-credit-invoice'] || ''
+  ).trim().toLowerCase();
+
+  const madelineSavedMonths = Number(
+    madelineDetails['total-number-of-months-to-credit']
+  ) || 0;
+
+  let madelineMonths = 7;
+
+  if (madelinePartialCredit === 'yes') {
+    madelineMonths = madelineSavedMonths > 0
+      ? madelineSavedMonths
+      : 3;
+  }
+
+  if (invoiceStatuses[madelineInvoiceId] === 'Credited') {
+    creditedInvoices[madelineInvoiceId] = madelineMonths;
+  }
+
+
+  // Calculate Alexander's credited months.
+  const alexanderDetails = invoiceDetails[alexanderInvoiceId] || {};
+
+  const alexanderPartialCredit = String(
+    alexanderDetails['partially-credit-invoice'] || ''
+  ).trim().toLowerCase();
+
+  const alexanderSavedMonths = Number(
+    alexanderDetails['total-number-of-months-to-credit']
+  ) || 0;
+
+  let alexanderMonths = 7;
+
+  if (alexanderPartialCredit === 'yes') {
+    alexanderMonths = alexanderSavedMonths > 0
+      ? alexanderSavedMonths
+      : 3;
+  }
+
+  const alexanderStatus = s107Statuses[alexanderInvoiceId] || '';
+
+  // Apply the S107 decision to Alexander's credited months.
+  if (alexanderStatus === 'Accepted') {
+    alexanderMonths = Math.max(0, alexanderMonths - 2);
+  }
+
+  if (invoiceStatuses[alexanderInvoiceId] === 'Credited') {
+    creditedInvoices[alexanderInvoiceId] = alexanderMonths;
+  }
+
+
+  // If the revised S105 has been added, update the original invoices
+  // and include any additional invoices selected by the user.
+  if (data['revised-s105-added'] === 'Yes') {
+
+    creditedInvoices[madelineInvoiceId] = madelineMonths;
+    creditedInvoices[alexanderInvoiceId] = alexanderMonths;
+
+    const additionalInvoices =
+      data.revisedS105AdditionalInvoices || [];
+
+    additionalInvoices.forEach(invoice => {
+
+      const invoiceId = String(
+        invoice.invoiceId || invoice.id || ''
+      );
+
+      const months = Number(invoice.revisedMonths) || 0;
+
+      if (invoiceId && months > 0) {
+        creditedInvoices[invoiceId] = months;
+      }
+
+    });
+
+  }
+
+
+  // Calculate credited invoice totals.
+  let invoicesCredited = 0;
+  let totalMonthsCredited = 0;
+
+  Object.values(creditedInvoices).forEach(months => {
+
+    const numericMonths = Number(months) || 0;
+
+    if (numericMonths > 0) {
+      invoicesCredited++;
+      totalMonthsCredited += numericMonths;
+    }
+
+  });
+
+
+  // Calculate S107 contestation totals.
+  const contestedInvoiceIds = data.s107ContestedInvoices || [];
+
+  let additionalMaintainedMonths = 0;
+  let additionalWithdrawnMonths = 0;
+
+  contestedInvoiceIds.forEach(invoiceId => {
+
+    const details = s107Details[invoiceId] || {};
+
+    const contestedMonths = Number(
+      details.contestedMonths ||
+      (data.s107ContestedMonths || {})[invoiceId] ||
+      2
+    );
+
+    const status = s107Statuses[invoiceId] || '';
+
+    if (status === 'Rejected') {
+      additionalMaintainedMonths += contestedMonths;
+    }
+
+    if (status === 'Accepted') {
+      additionalWithdrawnMonths += contestedMonths;
+    }
+
+  });
+
+
+  const contestedInvoices = Math.max(
+    originalContestedInvoices,
+    contestedInvoiceIds.length
+  );
+
+  const maintainedContestedMonths =
+    originalMaintainedMonths + additionalMaintainedMonths;
+
+  const totalWithdrawnMonths = originalWithdrawnMonths;
+
+
+  // Calculate remaining claim totals.
+  const remainingInvoiceCount = Math.max(
+    0,
+    originalInvoiceCount - invoicesCredited
+  );
+
+  const remainingMonths = Math.max(
+    0,
+    originalMonthsClaimed -
+    totalWithdrawnMonths -
+    totalMonthsCredited
+  );
+
 
   return {
     originalInvoiceCount,
     originalMonthsClaimed,
-    existingWithdrawnMonths,
+    existingWithdrawnMonths: originalWithdrawnMonths,
     invoicesCredited,
-    grossMonthsCredited,
-    acceptedContestedMonths,
-    totalMonthsCredited: netMonthsCredited,
-
-    remainingInvoiceCount: Math.max(
-      0,
-      originalInvoiceCount - invoicesCredited
-    ),
-
-    remainingMonths: Math.max(
-      0,
-      originalMonthsClaimed -
-      existingWithdrawnMonths -
-      netMonthsCredited
-    )
+    totalMonthsCredited,
+    contestedInvoices,
+    maintainedContestedMonths,
+    withdrawnContestedMonths: additionalWithdrawnMonths,
+    totalWithdrawnMonths,
+    remainingInvoiceCount,
+    remainingMonths
   };
+
 }
+
 
 // View Average Cost claim summary
 router.get([/claim-summary/], function(req, res) {
@@ -148,6 +282,8 @@ router.get([/claim-summary/], function(req, res) {
   });
 
 });
+
+
 
 router.get([/resubmission-summary/], function(req, res) {
   const data = req.session.data;
@@ -600,23 +736,23 @@ router.post([/invoice-reasons-for-contestation/], function(req, res) {
 
 
   // Store the date actual costs cover from
-  const dateAverageCostsShouldCoverFromDay = req.body['date-actual-costs-should-cover-from-day'];
-  const dateAverageCostsShouldCoverFromMonth = req.body['date-actual-costs-should-cover-from-month'];
-  const dateAverageCostsShouldCoverFromYear = req.body['date-actual-costs-should-cover-from-year'];
+  const dateAverageCostsShouldCoverFromDay = req.body['date-average-costs-should-cover-from-day'];
+  const dateAverageCostsShouldCoverFromMonth = req.body['date-average-costs-should-cover-from-month'];
+  const dateAverageCostsShouldCoverFromYear = req.body['date-average-costs-should-cover-from-year'];
   const dateAverageCostsShouldCoverFrom = dateAverageCostsShouldCoverFromDay && dateAverageCostsShouldCoverFromMonth && dateAverageCostsShouldCoverFromYear
     ? `${dateAverageCostsShouldCoverFromDay}/${dateAverageCostsShouldCoverFromMonth}/${dateAverageCostsShouldCoverFromYear}`
     : '01/01/2025';
-  req.session.data['date-actual-costs-should-cover-from'] = dateAverageCostsShouldCoverFrom;
+  req.session.data['date-average-costs-should-cover-from'] = dateAverageCostsShouldCoverFrom;
 
 
   // Store the date actual costs cover until
-  const dateAverageCostsShouldCoverUntilDay = req.body['date-actual-costs-should-cover-until-day'];
-  const dateAverageCostsShouldCoverUntilMonth = req.body['date-actual-costs-should-cover-until-month'];
-  const dateAverageCostsShouldCoverUntilYear = req.body['date-actual-costs-should-cover-until-year'];
+  const dateAverageCostsShouldCoverUntilDay = req.body['date-average-costs-should-cover-until-day'];
+  const dateAverageCostsShouldCoverUntilMonth = req.body['date-average-costs-should-cover-until-month'];
+  const dateAverageCostsShouldCoverUntilYear = req.body['date-average-costs-should-cover-until-year'];
   const dateAverageCostsShouldCoverUntil = dateAverageCostsShouldCoverUntilDay && dateAverageCostsShouldCoverUntilMonth && dateAverageCostsShouldCoverUntilYear
     ? `${dateAverageCostsShouldCoverUntilDay}/${dateAverageCostsShouldCoverUntilMonth}/${dateAverageCostsShouldCoverUntilYear}`
     : '01/01/2025';
-  req.session.data['date-actual-costs-should-cover-until'] = dateAverageCostsShouldCoverUntil;
+  req.session.data['date-average-costs-should-cover-until'] = dateAverageCostsShouldCoverUntil;
 
 
   // Store the duplicated global IMO reference and the duplicated individual IMO number
@@ -2161,12 +2297,13 @@ router.post([/credit-note-summary/], function (req, res) {
 });
 
 
+ 
 // View Average Cost credit notes
 router.get([/credit-notes/], function(req, res) {
 
   const data = req.session.data;
 
-  // Determine credit note status
+  // Original credit note workflow
   if (data.averageCostCreditNoteCreated === 'yes') {
 
     const summary = calculateAverageCostCreditNoteSummary(data);
@@ -2179,7 +2316,28 @@ router.get([/credit-notes/], function(req, res) {
       data['s105-sent-to-ms-by'] &&
       String(data['s105-sent-to-ms-by']).trim() !== '';
 
-    if (s105SentToMS) {
+    // Check whether an S107 contestation has been received
+    const s107Received = Boolean(
+      data['date-s107-contestation-received']
+    );
+
+    // Check whether the S108 reply has been sent to the Member State
+    const s108SentToMS = Boolean(
+      data['date-s108-sent-to-ms'] &&
+      data['s108-sent-to-ms-by'] &&
+      String(data['s108-sent-to-ms-by']).trim() !== ''
+    );
+
+    // Determine the original credit note workflow status
+    if (s108SentToMS) {
+
+      data.averageCostCreditNoteStatus = 's108-sent-to-ms';
+
+    } else if (s107Received) {
+
+      data.averageCostCreditNoteStatus = 's107-received';
+
+    } else if (s105SentToMS) {
 
       data.averageCostCreditNoteStatus = 'credit-note-sent-to-ms';
 
@@ -2199,12 +2357,40 @@ router.get([/credit-notes/], function(req, res) {
 
   }
 
-  // Show the notification once, then remove it from session data
+  // Retrieve any revised S105 credit notes
+  const revisedCreditNotes = data.averageCostCreditNotes || [];
+
+  // Check whether the revised S105 notification should be displayed
+  const showRevisedS105Notification =
+    data.averageCostCreditNoteNotification &&
+    data.averageCostCreditNoteNotification.status === 'Revised S105 added';
+
+  // Check whether the original invoice-added notification should be displayed
   const showInvoicesAddedNotification =
     data.averageCostCreditNoteNotification &&
     data.averageCostCreditNoteNotification.status === 'Invoices added';
 
-  if (showInvoicesAddedNotification) {
+  // Build notification content
+  let notification = null;
+
+  if (showRevisedS105Notification) {
+
+    notification = {
+      title: 'Success',
+      message: 'A revised S105 credit note has been created.'
+    };
+
+  } else if (showInvoicesAddedNotification) {
+
+    notification = {
+      title: 'Success',
+      message: 'Selected invoices added to credit note.'
+    };
+
+  }
+
+  // Remove notification after displaying it once
+  if (showRevisedS105Notification || showInvoicesAddedNotification) {
     delete data.averageCostCreditNoteNotification;
   }
 
@@ -2212,45 +2398,45 @@ router.get([/credit-notes/], function(req, res) {
     'version-48/uk-claims/resubmissions/credit-notes',
     {
       data: data,
+      revisedCreditNotes: revisedCreditNotes,
+      showRevisedS105Notification: showRevisedS105Notification,
       showInvoicesAddedNotification: showInvoicesAddedNotification,
-      notification: showInvoicesAddedNotification
-        ? {
-            title: 'Success',
-            message: 'Selected invoices added to credit note.'
-          }
-        : null
+      notification: notification
     }
   );
 
 });
+
 
 // Add invoices to Average Cost credit note
 router.post([/add-invoices-to-credit-note/], function(req, res) {
 
   const data = req.session.data;
 
-  // Retrieve selected invoice IDs
   let selectedInvoiceIds = req.body.selectedInvoices || [];
 
   if (!Array.isArray(selectedInvoiceIds)) {
     selectedInvoiceIds = [selectedInvoiceIds];
   }
 
-  // Remove duplicates and validate invoice IDs
-  selectedInvoiceIds = [...new Set(selectedInvoiceIds.map(String))].filter(id =>
-    averageCostInvoiceRecords.some(invoice => invoice.invoiceId === id)
-  );
+  // Keep all selected invoice IDs, regardless of whether
+  // they exist in the prototype's invoice records.
+  selectedInvoiceIds = [...new Set(
+    selectedInvoiceIds.map(String).filter(id => id.trim() !== '')
+  )];
 
   // Store selected invoices
   data.averageCostSelectedInvoiceIds = selectedInvoiceIds;
 
-  // Calculate invoice totals
+  // Calculate totals where possible
   const summary = calculateAverageCostCreditNoteSummary(data);
 
-  data.averageCostTotalInvoiceCount = summary.totalInvoiceCount;
-  data.averageCostTotalCurrentMonths = summary.totalCurrentMonths;
+  data.averageCostTotalInvoiceCount =
+    summary.totalInvoiceCount || selectedInvoiceIds.length;
 
-  // Continue to confirmation page
+  data.averageCostTotalCurrentMonths =
+    summary.totalCurrentMonths || 0;
+
   return res.redirect(
     '/version-48/uk-claims/resubmissions/confirm-invoices-added-to-credit-note'
   );
@@ -2258,48 +2444,51 @@ router.post([/add-invoices-to-credit-note/], function(req, res) {
 });
 
 
+
 // Confirm invoices added to Average Cost credit note (S105)
 router.post([/confirm-invoices-added-to-credit-note/], function(req, res) {
 
   const data = req.session.data;
 
-  // Retrieve selected invoice IDs
   let selectedInvoiceIds = req.body.selectedInvoices || [];
 
   if (!Array.isArray(selectedInvoiceIds)) {
     selectedInvoiceIds = [selectedInvoiceIds];
   }
 
-  // Remove duplicates and validate invoice IDs
-  selectedInvoiceIds = [...new Set(selectedInvoiceIds.map(String))].filter(id =>
-    averageCostInvoiceRecords.some(invoice => invoice.invoiceId === id)
-  );
+  // Keep all submitted invoice IDs
+  selectedInvoiceIds = [...new Set(
+    selectedInvoiceIds.map(String).filter(id => id.trim() !== '')
+  )];
+
+  // If the confirmation form submits no IDs, retain the
+  // previously selected invoices from the session.
+  if (selectedInvoiceIds.length === 0) {
+    selectedInvoiceIds = data.averageCostSelectedInvoiceIds || [];
+  }
 
   // Store selected invoices
   data.averageCostSelectedInvoiceIds = selectedInvoiceIds;
 
-  // Calculate invoice totals
+  // Calculate totals where possible
   const summary = calculateAverageCostCreditNoteSummary(data);
 
-  // Return to invoice selection if no invoices have been selected
-  if (summary.totalInvoiceCount === 0) {
-    return res.redirect(
-      '/version-48/uk-claims/resubmissions/add-invoices-to-credit-note'
-    );
-  }
+  data.averageCostTotalInvoiceCount =
+    summary.totalInvoiceCount || selectedInvoiceIds.length;
 
-  // Store credit note totals
-  data.averageCostTotalInvoiceCount = summary.totalInvoiceCount;
-  data.averageCostTotalCurrentMonths = summary.totalCurrentMonths;
+  data.averageCostTotalCurrentMonths =
+    summary.totalCurrentMonths || 0;
 
   // Mark the S105 credit note as created
   data.averageCostCreditNoteCreated = 'yes';
   data.averageCostCreditNoteStatus = 'invoices-added-to-credit-note';
 
-  // Show the credit note created notification
-  data.showInvoicesAddedNotification = true;
+  // Show confirmation notification
+  data.averageCostCreditNoteNotification = {
+    status: 'Invoices added'
+  };
 
-  // Redirect to Credit notes
+  // Always continue to the credit-notes screen
   return res.redirect(
     '/version-48/uk-claims/resubmissions/credit-notes'
   );
@@ -2307,19 +2496,56 @@ router.post([/confirm-invoices-added-to-credit-note/], function(req, res) {
 });
 
 
+
 // Invoices included in credit note
 router.get([/invoices-within-credit-note/], function(req, res) {
 
   const data = req.session.data;
+
   const notification = data.averageCostCreditNoteNotification;
 
   // Clear notification after retrieving it
   delete data.averageCostCreditNoteNotification;
 
-  const summary = calculateAverageCostCreditNoteSummary(data);
+  // -----------------------------------------
+  // Always use the default S105 test invoices
+  // -----------------------------------------
 
-  data.averageCostTotalInvoiceCount = summary.totalInvoiceCount;
-  data.averageCostTotalCurrentMonths = summary.totalCurrentMonths;
+  const defaultInvoiceIds = ['394829', '384211'];
+
+  // Find the default invoices in the main invoice records
+  const defaultInvoices = defaultInvoiceIds.map(invoiceId => {
+
+    const savedInvoice = averageCostInvoiceRecords.find(
+      invoice => String(invoice.invoiceId) === invoiceId
+    );
+
+    // Fallback details ensure the default invoices still
+    // appear if they are not found in the selected records.
+    const fallbackInvoices = {
+      '394829': {
+        invoiceId: '394829',
+        firstName: 'Madeline',
+        lastName: 'Fay',
+        currentMonths: 7,
+        currentAccountingPeriod: '06/02/2025 - 31/08/2025'
+      },
+      '384211': {
+        invoiceId: '384211',
+        firstName: 'Alexander',
+        lastName: 'James',
+        currentMonths: 7,
+        currentAccountingPeriod: '01/01/2025 - 29/07/2025'
+      }
+    };
+
+    return savedInvoice || fallbackInvoices[invoiceId];
+
+  });
+
+  // Keep the default credit note totals
+  data.averageCostTotalInvoiceCount = 2;
+  data.averageCostTotalCurrentMonths = 14;
 
   // -----------------------------------------
   // Date helper functions
@@ -2400,14 +2626,12 @@ router.get([/invoices-within-credit-note/], function(req, res) {
 
   function getSavedDate(details, fieldName) {
 
-    // First try the combined date
     const combinedDate = parseDate(details[fieldName]);
 
     if (combinedDate) {
       return combinedDate;
     }
 
-    // Otherwise use the individual date fields
     const day = details[`${fieldName}-day`];
     const month = details[`${fieldName}-month`];
     const year = details[`${fieldName}-year`];
@@ -2432,10 +2656,10 @@ router.get([/invoices-within-credit-note/], function(req, res) {
     data.averageCostCreditedInvoiceDetails || {};
 
   // -----------------------------------------
-  // Build invoice list
+  // Build default invoice list
   // -----------------------------------------
 
-  const invoices = summary.selectedInvoices.map(invoice => {
+  const invoices = defaultInvoices.map(invoice => {
 
     const invoiceId = String(invoice.invoiceId);
 
@@ -2453,10 +2677,7 @@ router.get([/invoices-within-credit-note/], function(req, res) {
     // once the invoice has been marked Credited
     if (status === 'Credited') {
 
-      // -----------------------------------------
       // Previous values
-      // -----------------------------------------
-
       const previousMonths =
         Number(invoice.currentMonths) || 0;
 
@@ -2465,10 +2686,7 @@ router.get([/invoices-within-credit-note/], function(req, res) {
       invoiceWithDetails.previousAccountingPeriod =
         invoice.currentAccountingPeriod;
 
-      // -----------------------------------------
       // Retrieve saved credit details
-      // -----------------------------------------
-
       const partialCreditAnswer = String(
         creditDetails['partially-credit-invoice'] || ''
       ).trim().toLowerCase();
@@ -2488,10 +2706,7 @@ router.get([/invoices-within-credit-note/], function(req, res) {
         'end-date-accounting-period-to-credit'
       );
 
-      // -----------------------------------------
       // Partial credit
-      // -----------------------------------------
-
       const hasEnteredCreditDetails =
         partialCreditAnswer === 'yes' &&
         creditedMonthsValue !== undefined &&
@@ -2501,7 +2716,6 @@ router.get([/invoices-within-credit-note/], function(req, res) {
 
       if (hasEnteredCreditDetails) {
 
-        // Calculate remaining months
         const remainingMonths = Math.max(
           0,
           previousMonths - creditedMonths
@@ -2510,7 +2724,6 @@ router.get([/invoices-within-credit-note/], function(req, res) {
         invoiceWithDetails.remainingMonths =
           remainingMonths;
 
-        // Get original accounting period
         const originalPeriodParts =
           invoice.currentAccountingPeriod.split(' - ');
 
@@ -2524,9 +2737,6 @@ router.get([/invoices-within-credit-note/], function(req, res) {
             ? parseDate(originalPeriodParts[1])
             : null;
 
-        // Use entered dates where available.
-        // If the end date is missing, calculate it
-        // using the original start date and months credited.
         let effectiveCreditEndDate = creditedEndDate;
 
         if (!effectiveCreditEndDate && originalStartDate) {
@@ -2545,10 +2755,7 @@ router.get([/invoices-within-credit-note/], function(req, res) {
 
         }
 
-        // -----------------------------------------
         // Remaining accounting period
-        // -----------------------------------------
-
         if (remainingMonths === 0) {
 
           invoiceWithDetails.remainingAccountingPeriod =
@@ -2575,7 +2782,6 @@ router.get([/invoices-within-credit-note/], function(req, res) {
 
         }
 
-        // Keep the credited period available if needed
         invoiceWithDetails.creditedAccountingPeriod =
           creditedStartDate && creditedEndDate
             ? `${formatDate(creditedStartDate)} - ${formatDate(creditedEndDate)}`
@@ -2583,10 +2789,7 @@ router.get([/invoices-within-credit-note/], function(req, res) {
 
       }
 
-      // -----------------------------------------
       // Full credit
-      // -----------------------------------------
-
       else if (partialCreditAnswer === 'no') {
 
         invoiceWithDetails.remainingMonths = 0;
@@ -2596,13 +2799,9 @@ router.get([/invoices-within-credit-note/], function(req, res) {
 
       }
 
-      // -----------------------------------------
       // No credit details entered
-      // -----------------------------------------
-
       else {
 
-        // Madeline's prototype default
         if (invoiceId === '394829') {
 
           invoiceWithDetails.remainingMonths = 4;
@@ -2610,12 +2809,12 @@ router.get([/invoices-within-credit-note/], function(req, res) {
           invoiceWithDetails.remainingAccountingPeriod =
             '01/05/2025 - 31/08/2025';
 
-        } else {
+        } else if (invoiceId === '384211') {
 
-          invoiceWithDetails.remainingMonths = 0;
+          invoiceWithDetails.remainingMonths = 5;
 
           invoiceWithDetails.remainingAccountingPeriod =
-            'Fully credited';
+            '01/03/2025 - 29/07/2025';
 
         }
 
@@ -2628,7 +2827,7 @@ router.get([/invoices-within-credit-note/], function(req, res) {
   });
 
   // -----------------------------------------
-  // Check whether all invoices are credited
+  // Check whether all default invoices are credited
   // -----------------------------------------
 
   const allInvoicesCredited =
@@ -2650,6 +2849,7 @@ router.get([/invoices-within-credit-note/], function(req, res) {
   );
 
 });
+
 
 
 // View individual invoice details
@@ -3185,10 +3385,10 @@ router.get([/s107-contestations/], function(req, res) {
   // -----------------------------------------
 
   const dateS107ContestationReceived =
-    data['date-s107-contestation-received'] || '18/12/2026';
+    data['date-s107-contestation-received'] || '21/12/2026';
 
   const dateOnS107ContestationLetter =
-    data['date-on-s107-contestation-letter'] || '18/12/2026';
+    data['date-on-s107-contestation-letter'] || '21/12/2026';
 
   const s107NumberOfContestedInvoices =
     data['s107-number-of-contested-invoices'] || 1;
@@ -3225,6 +3425,57 @@ router.get([/s107-contestations/], function(req, res) {
 });
 
 
+// Display S107 contestation details
+router.get([/add-s107-contestation/], function(req, res) {
+
+  const data = req.session.data;
+
+  // Calculate the latest Average Cost credit note totals
+  const summary = calculateAverageCostCreditNoteSummary(data);
+
+  // Retrieve the date the S105 was sent
+  const storedDate = data['date-s105-sent-to-ms'] || '17/12/2026';
+
+  // Convert DD/MM/YYYY into a full date, for example 17 December 2026
+  let dateS105SentToMS = '17 December 2026';
+
+  const dateParts = storedDate.split('/');
+
+  if (dateParts.length === 3) {
+    const day = Number(dateParts[0]);
+    const month = Number(dateParts[1]);
+    const year = Number(dateParts[2]);
+
+    const date = new Date(year, month - 1, day);
+
+    if (
+      date.getFullYear() === year &&
+      date.getMonth() === month - 1 &&
+      date.getDate() === day
+    ) {
+      dateS105SentToMS = date.toLocaleDateString('en-GB', {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric'
+      });
+    }
+  }
+
+  // Make the credited months available to the template
+  const totalMonthsCredited = summary.totalCreditedMonths || 10;
+
+  res.render(
+    'version-48/uk-claims/resubmissions/add-s107-contestation',
+    {
+      data,
+      totalMonthsCredited,
+      dateS105SentToMS
+    }
+  );
+
+});
+
+
 // Add new S107 contestation
 router.post([/add-s107-contestation/], function(req, res) {
 
@@ -3243,7 +3494,7 @@ router.post([/add-s107-contestation/], function(req, res) {
   const dateS107ContestationReceived =
     s107ReceivedDay && s107ReceivedMonth && s107ReceivedYear
       ? `${s107ReceivedDay}/${s107ReceivedMonth}/${s107ReceivedYear}`
-      : '18/12/2026';
+      : '21/12/2026';
 
   data['date-s107-contestation-received'] =
     dateS107ContestationReceived;
@@ -3262,7 +3513,7 @@ router.post([/add-s107-contestation/], function(req, res) {
   const dateS107ContestationLetter =
     s107LetterDay && s107LetterMonth && s107LetterYear
       ? `${s107LetterDay}/${s107LetterMonth}/${s107LetterYear}`
-      : '18/12/2026';
+      : '21/12/2026';
 
   data['date-on-s107-contestation-letter'] =
     dateS107ContestationLetter;
@@ -3316,12 +3567,15 @@ router.post([/confirm-contested-invoices/], function(req, res) {
   // Alexander's invoice ID
   const invoiceId = '384211';
 
+  // Hardcoded scenario: 2 months contested
+  const contestedMonths = 2;
+
   // Record the invoice included in this S107
   data.s107ContestedInvoices = [invoiceId];
 
   // Record contested months
   data.s107ContestedMonths = data.s107ContestedMonths || {};
-  data.s107ContestedMonths[invoiceId] = 2;
+  data.s107ContestedMonths[invoiceId] = contestedMonths;
 
   // Set initial contestation status
   data.s107InvoiceStatuses = data.s107InvoiceStatuses || {};
@@ -3331,14 +3585,18 @@ router.post([/confirm-contested-invoices/], function(req, res) {
   data.s107InvoiceDetails = data.s107InvoiceDetails || {};
 
   data.s107InvoiceDetails[invoiceId] = {
-    contestedMonths: 2,
+    contestedMonths: contestedMonths,
     decision: '',
     remainingMonths: 7,
     reasonForRejection: ''
   };
 
+  // Mark the invoice as contested
   data['invoice-contested'] = 'yes';
-  data.creditNoteStatus = 's107-received';
+
+  // Update the Average Cost credit note status
+  data.averageCostCreditNoteStatus = 's107-received';
+  data.s107WorkflowStatus = 'To review';
 
   res.redirect(
     '/version-48/uk-claims/resubmissions/confirmation-s107-added'
@@ -3353,44 +3611,18 @@ router.post([/confirmation-s107-added/], function(req, res) {
   res.redirect('/version-48/uk-claims/resubmissions/invoices-in-s107-contestation');
 });
 
-// View invoices in S107 contestation and save acceptance
+
+// View invoices included in S107 contestation
 router.get([/invoices-in-s107-contestation/], function(req, res) {
 
   const data = req.session.data;
 
-  // Identify selected invoice
-  const invoiceId = String(
-    req.query['invoice-id'] || '384211'
-  );
-
-  // -----------------------------------------
-  // Save acceptance
-  // -----------------------------------------
-
   data.s107InvoiceStatuses = data.s107InvoiceStatuses || {};
   data.s107InvoiceDetails = data.s107InvoiceDetails || {};
 
-  if (req.query['invoice-accepted'] === 'yes') {
+  const contestedInvoices = (data.s107ContestedInvoices || ['384211'])
+    .map(String);
 
-    const details = data.s107InvoiceDetails[invoiceId] || {};
-
-    data.s107InvoiceStatuses[invoiceId] = 'Accepted';
-
-    data.s107InvoiceDetails[invoiceId] = {
-      ...details,
-      contestedMonths: 2,
-      decision: 'Accepted',
-      remainingMonths: 5,
-      reasonForRejection: ''
-    };
-
-  }
-
-  // -----------------------------------------
-  // Retrieve contested invoices and statuses
-  // -----------------------------------------
-
-  const contestedInvoices = data.s107ContestedInvoices || ['384211'];
   const invoiceStatuses = data.s107InvoiceStatuses;
 
   const allInvoicesReviewed = contestedInvoices.length > 0 &&
@@ -3404,26 +3636,15 @@ router.get([/invoices-in-s107-contestation/], function(req, res) {
     invoiceStatuses[id] === 'Rejected'
   );
 
-  // -----------------------------------------
-  // Calculate workflow status
-  // -----------------------------------------
-
   if (data['date-s108-sent-to-ms'] && data['s108-sent-to-ms-by']) {
     data.s107WorkflowStatus = 'Complete';
-
   } else if (data['s108-created'] === 'Yes') {
     data.s107WorkflowStatus = 'Ready to send';
-
   } else if (anyInvoiceDecided) {
     data.s107WorkflowStatus = 'In progress';
-
   } else {
     data.s107WorkflowStatus = 'To review';
   }
-
-  // -----------------------------------------
-  // Render invoices
-  // -----------------------------------------
 
   res.render(
     'version-48/uk-claims/resubmissions/invoices-in-s107-contestation',
@@ -3438,39 +3659,127 @@ router.get([/invoices-in-s107-contestation/], function(req, res) {
 
 });
 
+
 // Accept S107 contestation
 router.get([/accept-s107-contestation/], function(req, res) {
 
   const data = req.session.data;
   const invoiceId = String(req.query['invoice-id'] || '384211');
 
-  data.averageCostS107InvoiceStatuses =
-    data.averageCostS107InvoiceStatuses || {};
+  data.s107InvoiceStatuses = data.s107InvoiceStatuses || {};
+  data.s107InvoiceDetails = data.s107InvoiceDetails || {};
 
-  data.averageCostContestationDetails =
-    data.averageCostContestationDetails || {};
+  const existingDetails = data.s107InvoiceDetails[invoiceId] || {};
 
-  const details =
-    data.averageCostContestationDetails[invoiceId] || {};
+  // Save the decision
+  data.s107InvoiceStatuses[invoiceId] = 'Accepted';
 
-  data.averageCostS107InvoiceStatuses[invoiceId] = 'Accepted';
-
-  data.averageCostContestationDetails[invoiceId] = {
-    ...details,
-    contestedMonths: 2,
+  data.s107InvoiceDetails[invoiceId] = {
+    ...existingDetails,
+    contestedMonths: existingDetails.contestedMonths || 2,
     decision: 'Accepted',
-    remainingMonths: 5,
     reasonForRejection: ''
   };
 
+  console.log('S107 decision saved:', invoiceId, 'Accepted');
+
   res.redirect(
-    '/version-48/uk-claims/resubmissions/invoices-within-s107-contestation'
+    '/version-48/uk-claims/resubmissions/invoices-in-s107-contestation'
   );
 
 });
 
-// Enter reason for rejecting S107 contestation
+
+// Display reason for rejecting S107 contestation
+router.get([/reason-for-rejecting-s107-contestation/], function(req, res) {
+
+  const data = req.session.data;
+
+  const invoiceId = String(
+    req.query['invoice-id'] ||
+    data['s107-current-invoice-id'] ||
+    '384211'
+  );
+
+  data['s107-current-invoice-id'] = invoiceId;
+
+  const details = (data.s107InvoiceDetails || {})[invoiceId] || {};
+
+  res.render(
+    'version-48/uk-claims/resubmissions/reason-for-rejecting-s107-contestation',
+    {
+      data,
+      invoiceId,
+      rejectionReason: details.reasonForRejection || ''
+    }
+  );
+
+});
+
+// Enter reason for rejecting the S107 contestation
 router.post([/reason-for-rejecting-s107-contestation/], function(req, res) {
+
+  const data = req.session.data;
+
+  const invoiceId = String(
+    req.body['invoice-id'] ||
+    req.query['invoice-id'] ||
+    data['s107-current-invoice-id'] ||
+    '384211'
+  );
+
+  const rejectionReason =
+    req.body['reason-for-rejecting-contestation'] || '';
+
+  data['s107-current-invoice-id'] = invoiceId;
+  data['s107-reason-for-rejecting-contestation'] = rejectionReason;
+
+  data.s107InvoiceDetails = data.s107InvoiceDetails || {};
+
+  const existingDetails = data.s107InvoiceDetails[invoiceId] || {};
+
+  data.s107InvoiceDetails[invoiceId] = {
+    ...existingDetails,
+    contestedMonths: existingDetails.contestedMonths || 2,
+    reasonForRejection: rejectionReason
+  };
+
+  console.log('S107 rejection reason saved:', invoiceId, rejectionReason);
+
+  res.redirect(
+    '/version-48/uk-claims/resubmissions/cya-reject-s107-contestation'
+  );
+
+});
+
+
+// Display check-your-answers for S107 rejection
+router.get([/cya-reject-s107-contestation/], function(req, res) {
+
+  const data = req.session.data;
+
+  const invoiceId = String(
+    data['s107-current-invoice-id'] || '384211'
+  );
+
+  data.s107InvoiceDetails = data.s107InvoiceDetails || {};
+
+  const details = data.s107InvoiceDetails[invoiceId] || {};
+
+  res.render(
+    'version-48/uk-claims/resubmissions/cya-reject-s107-contestation',
+    {
+      data,
+      invoiceId,
+      rejectionReason: details.reasonForRejection || ''
+    }
+  );
+
+});
+
+
+// Confirm rejection of S107 contestation
+router.post([/cya-reject-s107-contestation/], function(req, res) {
 
   const data = req.session.data;
 
@@ -3480,90 +3789,599 @@ router.post([/reason-for-rejecting-s107-contestation/], function(req, res) {
     '384211'
   );
 
-  data['s107-current-invoice-id'] = invoiceId;
-
+  data.s107InvoiceStatuses = data.s107InvoiceStatuses || {};
   data.s107InvoiceDetails = data.s107InvoiceDetails || {};
-  data.s107InvoiceDetails[invoiceId] =
-    data.s107InvoiceDetails[invoiceId] || {};
+
+  const existingDetails = data.s107InvoiceDetails[invoiceId] || {};
 
   const rejectionReason =
-    req.body['reason-for-rejecting-contestation'];
-
-  if (rejectionReason !== undefined) {
-
-    data.s107InvoiceDetails[invoiceId].reasonForRejection =
-      rejectionReason;
-
-    data['s107-reason-for-rejecting-contestation'] =
-      rejectionReason;
-
-  }
-
-  res.redirect(
-    '/version-48/uk-claims/resubmissions/cya-reject-s107-contestation'
-  );
-
-});
-
-// Display S107 rejection check-your-answers
-router.get([/cya-reject-s107-contestation/], function(req, res) {
-
-  const data = req.session.data;
-
-  const invoiceId =
-    data['s107-current-invoice-id'] || '384211';
-
-  data.s107InvoiceDetails = data.s107InvoiceDetails || {};
-  data.s107InvoiceDetails[invoiceId] =
-    data.s107InvoiceDetails[invoiceId] || {};
-
-  res.render(
-    'version-48/uk-claims/resubmissions/cya-reject-s107-contestation',
-    {
-      data,
-      invoiceId,
-      rejectionReason:
-        data.s107InvoiceDetails[invoiceId].reasonForRejection || ''
-    }
-  );
-
-});
-
-// Confirm rejection of S107 contestation
-router.post([/cya-reject-s107-contestation/], function(req, res) {
-
-  const data = req.session.data;
-
-  const invoiceId =
-    data['s107-current-invoice-id'] || '384211';
-
-  const rejectionReason =
-    data.s107InvoiceDetails?.[invoiceId]?.reasonForRejection ||
+    existingDetails.reasonForRejection ||
     data['s107-reason-for-rejecting-contestation'] ||
     '';
 
-  // Ensure invoice details exist
-  data.s107InvoiceDetails = data.s107InvoiceDetails || {};
-  data.s107InvoiceDetails[invoiceId] =
-    data.s107InvoiceDetails[invoiceId] || {};
+  // Save the final decision
+  data.s107InvoiceStatuses[invoiceId] = 'Rejected';
 
-  // Save rejection details
   data.s107InvoiceDetails[invoiceId] = {
-    ...data.s107InvoiceDetails[invoiceId],
-    contestedMonths: 2,
+    ...existingDetails,
+    contestedMonths: existingDetails.contestedMonths || 2,
     decision: 'Rejected',
-    remainingMonths: 7,
     reasonForRejection: rejectionReason
   };
 
-  // Update invoice status
-  data.s107InvoiceStatuses = data.s107InvoiceStatuses || {};
-  data.s107InvoiceStatuses[invoiceId] = 'Rejected';
+  console.log('S107 decision saved:', invoiceId, 'Rejected');
 
-  // Return to S107 invoice list
   res.redirect(
     '/version-48/uk-claims/resubmissions/invoices-in-s107-contestation'
   );
 
 });
+
+
+// Show confirmation screen before creating S108
+router.get([/confirm-invoices-for-s108/], function(req, res) {
+  const data = req.session.data;
+
+  const invoiceId = '384211';
+  const invoiceStatus = (data.s107InvoiceStatuses || {})[invoiceId] || 'Contested';
+  const invoiceDetails = (data.s107InvoiceDetails || {})[invoiceId] || {};
+
+  const creditedMonths = 7;
+  const contestedMonths = Number(invoiceDetails.contestedMonths || 2);
+
+  // Only deduct months if the contestation was accepted
+  const acceptedMonths = invoiceStatus === 'Accepted'
+    ? contestedMonths
+    : 0;
+
+  const remainingMonths = creditedMonths - acceptedMonths;
+
+  res.render(
+    'version-48/uk-claims/resubmissions/confirm-invoices-for-s108',
+    {
+      data,
+      invoiceId,
+      invoiceStatus,
+      firstName: 'Alexander',
+      lastName: 'James',
+      creditedMonths,
+      contestedMonths,
+      acceptedMonths,
+      remainingMonths
+    }
+  );
+});
+
+// Confirm invoices and create S108
+router.post([/confirm-invoices-for-s108/], function(req, res) {
+  const data = req.session.data;
+
+  // Record the date the S108 was created
+  if (!data['date-s108-created']) {
+    data['date-s108-created'] = new Date().toLocaleDateString('en-GB');
+  }
+
+  // Mark the S108 as created
+  data['s108-created'] = 'Yes';
+
+  // Update the Average Cost workflow status
+  data.s107WorkflowStatus = 'Ready to send';
+  data.averageCostCreditNoteStatus = 's108-created';
+
+  // Trigger the success notification
+  data['show-s108-created-notification'] = 'yes';
+
+  // Redirect to the S107 and S108 overview
+  res.redirect('/version-48/uk-claims/resubmissions/s107-contestation-and-s108-reply');
+});
+
+
+// View the S107 contestation and S108 reply overview
+router.get([/s107-contestation-and-s108-reply/], function(req, res) {
+  const data = req.session.data;
+
+  // -----------------------------------------
+  // Helper - format dates in full
+  // -----------------------------------------
+
+  function formatDateInFull(date) {
+    if (!date) return '';
+
+    const dateString = String(date);
+
+    // Already formatted as a full date
+    if (/[a-zA-Z]/.test(dateString)) {
+      return dateString;
+    }
+
+    const parts = dateString.split('/');
+
+    if (parts.length !== 3) {
+      return dateString;
+    }
+
+    const [day, month, year] = parts;
+
+    const monthNames = [
+      'January', 'February', 'March', 'April',
+      'May', 'June', 'July', 'August',
+      'September', 'October', 'November', 'December'
+    ];
+
+    const monthName = monthNames[Number(month) - 1];
+
+    if (!monthName) return dateString;
+
+    return `${Number(day)} ${monthName} ${year}`;
+  }
+
+
+  // -----------------------------------------
+  // S105 - Original Average Cost credit note
+  // -----------------------------------------
+
+  const summary = calculateAverageCostCreditNoteSummary(data);
+
+  const totalInvoiceCount = summary.totalInvoiceCount || 0;
+
+  const totalMonthsCredited = summary.totalCreditedMonths || 0;
+
+  const dateS105SentToMS = formatDateInFull(
+    data['date-s105-sent-to-ms'] || '17/12/2026'
+  );
+
+
+  // -----------------------------------------
+  // S107 - Contestation details
+  // -----------------------------------------
+
+  // Alexander James is the default contested invoice
+  const contestedInvoices = (
+    data.s107ContestedInvoices || ['384211']
+  ).map(String);
+
+  const s107InvoiceStatuses = data.s107InvoiceStatuses || {};
+  const s107InvoiceDetails = data.s107InvoiceDetails || {};
+
+  // Get Alexander's contestation details
+  const alexanderInvoiceId = '384211';
+
+  const alexanderDetails =
+    s107InvoiceDetails[alexanderInvoiceId] || {};
+
+  const s107NumberOfContestedInvoices =
+    data['s107-number-of-contested-invoices'] ||
+    contestedInvoices.length ||
+    1;
+
+  const s107MonthsContested = Number(
+    data['s107-months-contested'] ||
+    alexanderDetails.contestedMonths ||
+    2
+  );
+
+  const dateS107ContestationReceived = formatDateInFull(
+    data['date-s107-contestation-received'] || '21/12/2026'
+  );
+
+  const dateOnS107ContestationLetter = formatDateInFull(
+    data['date-on-s107-contestation-letter'] || '21/12/2026'
+  );
+
+
+  // -----------------------------------------
+  // S108 - Reply details
+  // -----------------------------------------
+
+  // Count the invoices included in the S107
+  const totalReplies = contestedInvoices.length;
+
+  // Calculate the number of months accepted by the Member State
+  let acceptedMonths = 0;
+
+  contestedInvoices.forEach(invoiceId => {
+    const details = s107InvoiceDetails[invoiceId] || {};
+
+    if (s107InvoiceStatuses[invoiceId] === 'Accepted') {
+      acceptedMonths += Number(
+        details.contestedMonths || s107MonthsContested
+      );
+    }
+  });
+
+  // Only show a revised credit note when months have been accepted
+  const showRevisedCreditNote = acceptedMonths > 0;
+
+ // Calculate the revised S105 total
+  const revisedTotalMonths = Math.max(
+    0,
+    totalMonthsCredited - acceptedMonths
+  );
+
+
+  // -----------------------------------------
+  // S108 - Creation and delivery dates
+  // -----------------------------------------
+
+  const dateS108Created = formatDateInFull(
+    data['date-s108-created'] || '21/12/2026'
+  );
+
+  const dateS108SentToMS = formatDateInFull(
+    data['date-s108-sent-to-ms']
+  );
+
+  const s108SentToMSBy =
+    data['s108-sent-to-ms-by'] || '';
+
+  const dateS108DeliveredToMS = formatDateInFull(
+    data['date-s108-delivered-to-ms']
+  );
+
+
+  // -----------------------------------------
+  // S108 - Created notification
+  // -----------------------------------------
+
+  const showS108CreatedNotification =
+    data['show-s108-created-notification'] === 'yes';
+
+  // Only show the notification once
+  if (showS108CreatedNotification) {
+    data['show-s108-created-notification'] = '';
+  }
+
+
+  // -----------------------------------------
+  // Update workflow status
+  // -----------------------------------------
+
+  if (
+    data['date-s108-sent-to-ms'] &&
+    data['s108-sent-to-ms-by']
+  ) {
+    data.s107WorkflowStatus = 'Complete';
+    data.averageCostCreditNoteStatus = 's108-sent-to-ms';
+
+  } else if (data['s108-created'] === 'Yes') {
+    data.s107WorkflowStatus = 'Ready to send';
+
+  } else if (
+    contestedInvoices.some(invoiceId =>
+      ['Accepted', 'Rejected'].includes(s107InvoiceStatuses[invoiceId])
+    )
+  ) {
+    data.s107WorkflowStatus = 'In progress';
+
+  } else {
+    data.s107WorkflowStatus = 'To review';
+  }
+
+
+  // -----------------------------------------
+  // Render page
+  // -----------------------------------------
+
+  res.render(
+    'version-48/uk-claims/resubmissions/s107-contestation-and-s108-reply',
+    {
+      data,
+
+      // S105 - Original credit note
+      dateS105SentToMS,
+      totalInvoiceCount,
+      totalMonthsCredited,
+
+      // S107 - Contestation
+      dateS107ContestationReceived,
+      dateOnS107ContestationLetter,
+      s107NumberOfContestedInvoices,
+      s107MonthsContested,
+
+      // S108 - Reply
+      dateS108Created,
+      totalReplies,
+      acceptedMonths,
+      dateS108SentToMS,
+      s108SentToMSBy,
+      dateS108DeliveredToMS,
+
+      // Revised credit note
+      showRevisedCreditNote,
+      revisedTotalMonths,
+
+      // Notification
+      showS108CreatedNotification
+    }
+  );
+});
+
+
+// Edit and save S108 sending details on the contestation overview
+router.post([/s107-contestation-and-s108-reply/], function(req, res) {
+  const data = req.session.data;
+
+  if (req.body.action === 'editS108Master') {
+
+    // Enable editing
+    data['s108-master-editing'] = 'yes';
+
+  } else if (req.body.action === 'saveS108Master') {
+
+    // Save date S108 was sent to Member State
+    const sentDay = req.body['date-s108-sent-to-ms-day'];
+    const sentMonth = req.body['date-s108-sent-to-ms-month'];
+    const sentYear = req.body['date-s108-sent-to-ms-year'];
+
+    if (sentDay && sentMonth && sentYear) {
+      data['date-s108-sent-to-ms'] =
+        `${sentDay}/${sentMonth}/${sentYear}`;
+    } else {
+      data['date-s108-sent-to-ms'] = '';
+    }
+
+    // Save who sent the S108
+    data['s108-sent-to-ms-by'] =
+      (req.body['s108-sent-to-ms-by'] || '').trim();
+
+    // Save date S108 was delivered to Member State
+    const deliveredDay = req.body['date-s108-delivered-to-ms-day'];
+    const deliveredMonth = req.body['date-s108-delivered-to-ms-month'];
+    const deliveredYear = req.body['date-s108-delivered-to-ms-year'];
+
+    if (deliveredDay && deliveredMonth && deliveredYear) {
+      data['date-s108-delivered-to-ms'] =
+        `${deliveredDay}/${deliveredMonth}/${deliveredYear}`;
+    } else {
+      data['date-s108-delivered-to-ms'] = '';
+    }
+
+    // Update S107 and Average Cost credit note status
+    if (
+      data['date-s108-sent-to-ms'] &&
+      data['s108-sent-to-ms-by']
+    ) {
+      data.s107WorkflowStatus = 'Complete';
+      data.averageCostCreditNoteStatus = 's108-sent-to-ms';
+
+    } else if (data['s108-created'] === 'Yes') {
+      data.s107WorkflowStatus = 'Ready to send';
+
+    } else {
+      data.s107WorkflowStatus = 'In progress';
+    }
+
+    // Disable editing after saving
+    data['s108-master-editing'] = 'no';
+  }
+
+  res.redirect(
+    '/version-48/uk-claims/resubmissions/s107-contestation-and-s108-reply'
+  );
+});
+
+
+// Display the review revised S105 screen
+router.get([/review-revised-s105/], function(req, res) {
+
+  const data = req.session.data;
+
+  // Retrieve additional invoices selected by the user
+  const additionalInvoices = data.revisedS105AdditionalInvoices || [];
+
+  // Calculate the additional months to be credited
+  const additionalInvoicesTotal = additionalInvoices.reduce((total, invoice) => {
+    return total + Number(invoice.revisedMonths || 0);
+  }, 0);
+
+  // Calculate the original revised S105 months
+  // This includes Madeline and Alexander, accounting for the S107 decision
+  const summary = calculateAverageCostCreditNoteSummary(data);
+
+  const originalRevisedMonths = Number(summary.totalCreditedMonths || 0);
+
+  // Calculate the overall revised S105 total
+  const revisedTotalMonths = originalRevisedMonths + additionalInvoicesTotal;
+
+  // Clear the previous Yes/No selection when returning to the review screen
+  delete data['add-more-invoices-to-revised-s105'];
+
+  res.render(
+    'version-48/uk-claims/resubmissions/review-revised-s105',
+    {
+      data,
+      additionalInvoices,
+      additionalInvoicesTotal,
+      originalRevisedMonths,
+      revisedTotalMonths
+    }
+  );
+
+});
+
+
+// Review revised credit note (S105)
+router.post([/review-revised-s105/], function(req, res) {
+
+  const data = req.session.data;
+
+  data['add-more-invoices-to-revised-s105'] =
+    req.body['add-more-invoices-to-revised-s105'];
+
+  if (data['add-more-invoices-to-revised-s105'] === 'Yes') {
+
+    delete data['revised-s105-added'];
+
+    res.redirect(
+      '/version-48/uk-claims/resubmissions/add-invoices-to-revised-s105'
+    );
+
+  } else {
+
+    // Mark the revised S105 as added
+    data['revised-s105-added'] = 'Yes';
+
+    // Create the second credit note record
+    data.averageCostCreditNotes = data.averageCostCreditNotes || [];
+
+    // Prevent duplicate revised credit notes
+    const existingRevisedCreditNote = data.averageCostCreditNotes.find(
+      creditNote => creditNote.id === '1114812'
+    );
+
+    if (!existingRevisedCreditNote) {
+
+      const additionalInvoices = data.revisedS105AdditionalInvoices || [];
+
+      const additionalInvoicesTotal = additionalInvoices.reduce(
+        (total, invoice) => total + Number(invoice.revisedMonths || 0),
+        0
+      );
+
+      const madelineDetails =
+        (data.averageCostCreditedInvoiceDetails || {})['394829'] || {};
+
+      const alexanderDetails =
+        (data.averageCostCreditedInvoiceDetails || {})['384211'] || {};
+
+      const madelineMonths = Number(
+        madelineDetails['total-number-of-months-to-credit']
+      ) || 3;
+
+      const alexanderMonths = Number(
+        alexanderDetails['total-number-of-months-to-credit']
+      ) || 7;
+
+      const alexanderStatus =
+        (data.s107InvoiceStatuses || {})['384211'] || '';
+
+      const alexanderRevisedMonths =
+        alexanderStatus === 'Accepted'
+          ? Math.max(0, alexanderMonths - 2)
+          : alexanderMonths;
+
+      const revisedTotalMonths =
+        madelineMonths +
+        alexanderRevisedMonths +
+        additionalInvoicesTotal;
+
+      data.averageCostCreditNotes.push({
+        id: '1114812',
+        type: 'Revised S105',
+        status: 'Generated',
+        invoiceCount: 2 + additionalInvoices.length,
+        totalMonths: revisedTotalMonths,
+        invoices: [
+          {
+            invoiceId: '394829',
+            firstName: 'Madeline',
+            lastName: 'Fay',
+            months: madelineMonths
+          },
+          {
+            invoiceId: '384211',
+            firstName: 'Alexander',
+            lastName: 'James',
+            months: alexanderRevisedMonths
+          },
+          ...additionalInvoices.map(invoice => ({
+            invoiceId: invoice.invoiceId,
+            firstName: invoice.firstName,
+            lastName: invoice.lastName,
+            months: Number(invoice.revisedMonths || 0)
+          }))
+        ]
+      });
+
+    }
+
+    data.averageCostCreditNoteStatus = 'revised-s105-added';
+
+    data.averageCostCreditNoteNotification = {
+      status: 'Revised S105 added',
+      title: 'Revised credit note added',
+      message: 'A revised S105 credit note has been created.'
+    };
+
+    res.redirect(
+      '/version-48/uk-claims/resubmissions/credit-notes'
+    );
+
+  }
+
+});
+
+
+// Display invoices available to add to revised S105
+router.get([/add-invoices-to-revised-s105/], function(req, res) {
+
+  const data = req.session.data;
+
+  const excludedInvoiceIds = ['394829', '384211'];
+
+  const availableInvoices = averageCostInvoiceRecords.filter(invoice =>
+    !excludedInvoiceIds.includes(String(invoice.invoiceId))
+  );
+
+  res.render(
+    'version-48/uk-claims/resubmissions/add-invoices-to-revised-s105',
+    {
+      data,
+      availableInvoices
+    }
+  );
+
+});
+
+
+// Add additional invoices to revised S105
+router.post([/add-invoices-to-revised-s105/], function(req, res) {
+
+  const data = req.session.data;
+
+  let selectedIds = req.body.additionalInvoices || [];
+
+  if (!Array.isArray(selectedIds)) {
+    selectedIds = [selectedIds];
+  }
+
+  selectedIds = [...new Set(selectedIds.map(String))];
+
+  // Invoice details matching the selection screen
+  const availableInvoices = [
+    { id: '928429', firstName: 'Jane', lastName: 'Doe', months: 3, accountingPeriod: '05/10/2025 - 31/12/2025' },
+    { id: '387731', firstName: 'John', lastName: 'Doe', months: 4, accountingPeriod: '05/09/2025 - 31/12/2025' },
+    { id: '924822', firstName: 'Timothee', lastName: 'Fabien', months: 5, accountingPeriod: '01/01/2025 - 31/05/2025' },
+    { id: '387499', firstName: 'Francine', lastName: 'Gosse', months: 3, accountingPeriod: '04/05/2025 - 29/07/2025' },
+    { id: '394822', firstName: 'Ambre', lastName: 'Olivier', months: 8, accountingPeriod: '02/03/2025 - 21/10/2025' },
+    { id: '824748', firstName: 'Suzanne', lastName: 'Paris', months: 3, accountingPeriod: '04/02/2025 - 26/04/2025' },
+    { id: '199455', firstName: 'Henri', lastName: 'Savageon', months: 11, accountingPeriod: '01/01/2025 - 30/11/2025' },
+    { id: '384335', firstName: 'Charles', lastName: 'Thomas', months: 9, accountingPeriod: '03/01/2025 - 30/09/2025' }
+  ];
+
+  const selectedInvoices = availableInvoices
+    .filter(invoice => selectedIds.includes(invoice.id))
+    .map(invoice => ({
+      id: invoice.id,
+      invoiceId: invoice.id,
+      firstName: invoice.firstName,
+      lastName: invoice.lastName,
+      initialMonths: invoice.months,
+      previouslyCreditedMonths: 0,
+      revisedMonths: invoice.months,
+      accountingPeriod: invoice.accountingPeriod
+    }));
+
+  data.revisedS105AdditionalInvoices = selectedInvoices;
+
+  data.revisedS105AdditionalInvoiceIds = selectedInvoices.map(invoice => invoice.id);
+
+  data.revisedS105AdditionalTotal = selectedInvoices.reduce((total, invoice) => {
+    return total + Number(invoice.revisedMonths || 0);
+  }, 0);
+
+  res.redirect('/version-48/uk-claims/resubmissions/review-revised-s105');
+
+});
+
 module.exports = router;

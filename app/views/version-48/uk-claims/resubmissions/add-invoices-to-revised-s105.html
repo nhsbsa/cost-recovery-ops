@@ -1,0 +1,357 @@
+{% extends 'layout-sidebar.html' %}
+
+{% block pageTitle %}
+Select invoices to add to the revised credit note (S105)
+{% endblock %}
+
+{% block beforeContent %}
+<nav class="nhsuk-breadcrumb" aria-label="Breadcrumb">
+  <div class="nhsuk-width-container-fluid">
+    <div class="nhsuk-grid-row">
+      <div class="nhsuk-grid-column-full">
+        <ol class="nhsuk-breadcrumb__list">
+          <li class="nhsuk-breadcrumb__list-item">
+            <a class="nhsuk-breadcrumb__link" href="../uk-claims-search-average-cost">UK claims (Average cost search)</a>
+          </li>
+          <li class="nhsuk-breadcrumb__list-item">
+            <a class="nhsuk-breadcrumb__link" href="../uk-claims-search-results-found">Search results</a>
+          </li>
+          <li class="nhsuk-breadcrumb__list-item">View Claim ID (Invoices)</li>
+        </ol>
+      </div>
+    </div>
+
+    <a class="nhsuk-back-link" href="uk-claims-search-results">
+      <span class="nhsuk-u-visually-hidden">Back to </span>
+      Search results
+    </a>
+  </div>
+</nav>
+{% endblock %}
+
+{% block content %}
+<div class="nhsBSA-sidebar-container">
+  <div class="nhsBSA-sidebar-wrapper">
+    <div class="nhsBSA-sidebar-content">
+      <div class="nhsuk-width-container-fluid">
+        <div class="nhsuk-main-wrapper" id="maincontent">
+
+          <form action="add-invoices-to-revised-s105" method="post">
+
+            <div class="nhsuk-grid-row">
+              <div class="nhsuk-grid-column-full">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                  <h1 class="nhsuk-heading-l" style="margin-bottom: 0;">
+                    Claim ID 123456 - Invoices for<br>
+                    S1/S072 Article 63, 2.b - 65 years and over
+                  </h1>
+                  <button class="nhsuk-button" type="submit" id="add-invoices-button">
+                    Add invoices to revised credit note
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <nav class="nhsuk-secondary-navigation" aria-label="Primary navigation" style="background-color:#f0f4f5;">
+              <ul class="nhsuk-secondary-navigation__list">
+                <li class="nhsuk-secondary-navigation__item">
+                  <a class="nhsuk-secondary-navigation__link" href="claim-summary">Claim summary</a>
+                  <span class="nhsuk-u-visually-hidden">View the overall summary for claim 123456</span>
+                </li>
+
+                <li class="nhsuk-secondary-navigation__item">
+                  <a class="nhsuk-secondary-navigation__link" aria-current="page" href="claim-invoices">Invoices</a>
+                  <span class="nhsuk-u-visually-hidden">Search for an invoice</span>
+                </li>
+
+                <li class="nhsuk-secondary-navigation__item">
+                  <a class="nhsuk-secondary-navigation__link" href="claim-documents">Claim documents</a>
+                  <span class="nhsuk-u-visually-hidden">Complete any outstanding actions</span>
+                </li>
+
+                <li class="nhsuk-secondary-navigation__item">
+                  <a class="nhsuk-secondary-navigation__link" href="claim-resubmissions">Resubmissions</a>
+                  <span class="nhsuk-u-visually-hidden">Complete any outstanding actions</span>
+                </li>
+
+                <li class="nhsuk-secondary-navigation__item">
+                  <a class="nhsuk-secondary-navigation__link" href="credit-notes">Credit notes</a>
+                  <span class="nhsuk-u-visually-hidden">View credit notes for claim 123456</span>
+                </li>
+
+                <li class="nhsuk-secondary-navigation__item">
+                  <a class="nhsuk-secondary-navigation__link" href="reimbursement-of-claim">Reimbursement of claim</a>
+                  <span class="nhsuk-u-visually-hidden">View the global claim for reimbursement of fixed amounts for claim 123456</span>
+                </li>
+
+                <li class="nhsuk-secondary-navigation__item">
+                  <a class="nhsuk-secondary-navigation__link" href="claim-history">Claim history</a>
+                  <span class="nhsuk-u-visually-hidden">View case history for claim 123456</span>
+                </li>
+              </ul>
+            </nav>
+
+            <hr style="border-bottom:1px solid #ccc; margin:0">
+
+            <br><br>
+
+            <!-- Search -->
+            <div class="nhsuk-grid-row">
+              <div class="nhsuk-grid-column-one-half">
+                <div class="nhsuk-hint">
+                  Search for a single invoice using the invoice ID number or a person's last name.
+                  Search for up to 8 invoices at once by separating each invoice ID number with a comma.
+                  For example, 111110, 111112, 111113.
+                </div>
+
+                <div class="nhsuk-search-input-button">
+                  <input
+                    class="nhsuk-search__input-invoices nhsuk-input nhsuk-input--width-30"
+                    id="filterSearchClaimInvoices"
+                    name="filterSearchClaimInvoices"
+                    type="search"
+                    autocomplete="off"
+                    value="">
+
+                  <button class="nhsuk-button nhsuk-button--small" type="button">
+                    Search
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Invoices table -->
+            <table role="table" id="invoicesTable" class="nhsuk-table-responsive">
+              <thead role="rowgroup" class="nhsuk-table__head">
+                <tr role="row">
+                  <th role="columnheader" scope="col">
+                    <a class="claim-clear-search-link select-all-link" href="#" id="select-all-link">
+                      <span>Select all<span class="nhsuk-u-visually-hidden"> invoices listed</span></span>
+                    </a>
+                  </th>
+                  <th role="columnheader" scope="col">Invoice ID</th>
+                  <th role="columnheader" scope="col">First names</th>
+                  <th role="columnheader" scope="col">Last name</th>
+                  <th role="columnheader" scope="col">Months claimed</th>
+                  <th role="columnheader" scope="col">Accounting period</th>
+                  <th role="columnheader" scope="col">Action</th>
+                </tr>
+              </thead>
+
+              <tbody class="nhsuk-table__body">
+
+                {% set invoices = [
+                  {
+                    id: '928429',
+                    first: 'Jane',
+                    last: 'Doe',
+                    currentMonths: '3',
+                    currentAccountingPeriod: '05/10/2025 - 31/12/2025'
+                  },
+                  {
+                    id: '387731',
+                    first: 'John',
+                    last: 'Doe',
+                    currentMonths: '4',
+                    currentAccountingPeriod: '05/09/2025 - 31/12/2025'
+                  },
+                  {
+                    id: '924822',
+                    first: 'Timothee',
+                    last: 'Fabien',
+                    currentMonths: '5',
+                    currentAccountingPeriod: '01/01/2025 - 31/05/2025'
+                  },
+                  {
+                    id: '387499',
+                    first: 'Francine',
+                    last: 'Gosse',
+                    currentMonths: '3',
+                    currentAccountingPeriod: '04/05/2025 - 29/07/2025'
+                  },
+                  {
+                    id: '394822',
+                    first: 'Ambre',
+                    last: 'Olivier',
+                    currentMonths: '8',
+                    currentAccountingPeriod: '02/03/2025 - 21/10/2025'
+                  },
+                  {
+                    id: '824748',
+                    first: 'Suzanne',
+                    last: 'Paris',
+                    currentMonths: '3',
+                    currentAccountingPeriod: '04/02/2025 - 26/04/2025'
+                  },
+                  {
+                    id: '199455',
+                    first: 'Henri',
+                    last: 'Savageon',
+                    currentMonths: '11',
+                    currentAccountingPeriod: '01/01/2025 - 30/11/2025'
+                  },
+                  {
+                    id: '384335',
+                    first: 'Charles',
+                    last: 'Thomas',
+                    currentMonths: '9',
+                    currentAccountingPeriod: '03/01/2025 - 30/09/2025'
+                  }
+                ] %}
+
+                {% for invoice in invoices %}
+                <tr role="row" class="nhsuk-table__row">
+
+                  <td role="cell" class="nhsuk-table__cell">
+                    <div class="nhsuk-checkboxes">
+                      <div class="nhsuk-checkboxes__item">
+                        <input
+                          class="invoice-checkbox nhsuk-checkboxes__input"
+                          type="checkbox"
+                          value="{{ invoice.id }}"
+                          id="checkboxId_{{ loop.index }}"
+                          name="additionalInvoices"
+                          data-invoiceid="{{ invoice.id }}"
+                          data-firstname="{{ invoice.first }}"
+                          data-lastname="{{ invoice.last }}"
+                          data-currentmonths="{{ invoice.currentMonths }}"
+                          data-currentaccountingperiod="{{ invoice.currentAccountingPeriod }}">
+
+                        <label
+                          class="nhsuk-label nhsuk-checkboxes__label"
+                          for="checkboxId_{{ loop.index }}">
+                          <span class="nhsuk-u-visually-hidden">
+                            Select invoice {{ invoice.id }} for {{ invoice.first }} {{ invoice.last }}
+                          </span>
+                        </label>
+                      </div>
+                    </div>
+                  </td>
+
+                  <td role="cell" class="nhsuk-table__cell">
+                    <span class="nhsuk-table-responsive__heading">Invoice ID</span>
+                    <span>{{ invoice.id }}</span>
+                  </td>
+
+                  <td role="cell" class="nhsuk-table__cell">
+                    <span class="nhsuk-table-responsive__heading">First names</span>
+                    <span>{{ invoice.first }}</span>
+                  </td>
+
+                  <td role="cell" class="nhsuk-table__cell">
+                    <span class="nhsuk-table-responsive__heading">Last name</span>
+                    <span>{{ invoice.last }}</span>
+                  </td>
+
+                  <td role="cell" class="nhsuk-table__cell">
+                    <span class="nhsuk-table-responsive__heading">Months claimed</span>
+                    <span>Claimed: {{ invoice.currentMonths }}</span>
+                  </td>
+
+                  <td role="cell" class="nhsuk-table__cell">
+                    <span class="nhsuk-table-responsive__heading">Accounting period</span>
+                    <span>Claimed: {{ invoice.currentAccountingPeriod }}</span>
+                  </td>
+
+                  <td role="cell" class="nhsuk-table__cell">
+                    <span class="nhsuk-table-responsive__heading">Action</span>
+                    <span>
+                      <a href="../s1/account/personal-details">View person record</a>
+                      <span class="nhsuk-u-visually-hidden">
+                        for {{ invoice.first }} {{ invoice.last }}
+                      </span>
+                    </span>
+                  </td>
+
+                </tr>
+                {% endfor %}
+
+              </tbody>
+            </table>
+
+          </form>
+
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block pageScripts %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+  const checkboxes = document.querySelectorAll(".invoice-checkbox");
+  const addInvoicesButton = document.getElementById("add-invoices-button");
+  const selectAllLink = document.getElementById("select-all-link");
+
+  // Restore previously selected invoices
+  const saved = JSON.parse(
+    sessionStorage.getItem("revisedS105AdditionalInvoices") || "[]"
+  );
+
+  checkboxes.forEach(checkbox => {
+    checkbox.checked = saved.some(invoice =>
+      String(invoice.id) === String(checkbox.value)
+    );
+  });
+
+  // Update button state
+  function updateButtonState() {
+    const anyChecked = [...checkboxes].some(checkbox => checkbox.checked);
+
+    if (addInvoicesButton) {
+      addInvoicesButton.style.pointerEvents = anyChecked ? "auto" : "none";
+      addInvoicesButton.setAttribute("aria-disabled", String(!anyChecked));
+    }
+  }
+
+  // Save selected invoices
+  function saveAdditionalInvoices() {
+
+  const additionalInvoices = [...checkboxes]
+    .filter(checkbox => checkbox.checked)
+    .map(checkbox => ({
+      id: checkbox.value,
+      invoiceId: checkbox.dataset.invoiceid,
+      firstName: checkbox.dataset.firstname,
+      lastName: checkbox.dataset.lastname,
+      months: Number(checkbox.dataset.currentmonths),
+      accountingPeriod: checkbox.dataset.currentaccountingperiod
+    }));
+
+  sessionStorage.setItem(
+    "revisedS105AdditionalInvoices",
+    JSON.stringify(additionalInvoices)
+  );
+}
+
+  // Checkbox changes
+  checkboxes.forEach(checkbox => {
+    checkbox.addEventListener("change", function () {
+      updateButtonState();
+      saveAdditionalInvoices();
+    });
+  });
+
+  // Select all invoices
+  if (selectAllLink) {
+    selectAllLink.addEventListener("click", function (event) {
+      event.preventDefault();
+
+      checkboxes.forEach(checkbox => {
+        checkbox.checked = true;
+      });
+
+      updateButtonState();
+      saveAdditionalInvoices();
+    });
+  }
+
+  // Initial state
+  updateButtonState();
+
+});
+</script>
+{% endblock %}

@@ -1,0 +1,95 @@
+
+{% extends 'layout-sidebar.html' %}
+
+{% block pageTitle %}
+Confirm invoices before creating S108 reply
+{% endblock %}
+
+{% block content %}
+
+<div class="nhsBSA-sidebar-container">
+  <div class="nhsBSA-sidebar-wrapper">
+    <div class="nhsBSA-sidebar-content">
+      <div class="nhsuk-width-container-fluid">
+        <div class="nhsuk-main-wrapper" id="maincontent">
+
+          {{ backLink({
+            "href": "javascript:history.go(-1)",
+            "text": "Go back",
+            "classes": "nhsuk-u-margin-bottom-4"
+          }) }}
+
+          <form action="confirm-invoices-for-s108" method="post">
+
+            <div class="nhsuk-grid-row">
+              <div class="nhsuk-grid-column-two-thirds">
+                <h1 class="nhsuk-heading-xl">
+                  Confirm the status of each contested invoice before creating the S108
+                </h1>
+              </div>
+
+              <div class="nhsuk-grid-column-one-third" style="display: flex; justify-content: flex-end;">
+                <button class="nhsuk-button" type="submit">
+                  Confirm and create S108
+                </button>
+              </div>
+            </div>
+
+            <p>
+              <strong>
+                Contested invoices: 1<br>
+                Total contested months: {{ contestedMonths }}<br>
+                Accepted months: {{ acceptedMonths }}<br>
+                Remaining months to be credited: {{ remainingMonths }}
+              </strong>
+            </p>
+
+            <table role="table" class="nhsuk-table-responsive">
+              <thead class="nhsuk-table__head">
+                <tr>
+                  <th scope="col">Invoice ID</th>
+                  <th scope="col">First names</th>
+                  <th scope="col">Last name</th>
+                  <th scope="col">Credited months</th>
+                  <th scope="col">Contested months</th>
+                  <th scope="col">Status</th>
+                </tr>
+              </thead>
+
+              <tbody class="nhsuk-table__body">
+                <tr class="nhsuk-table__row">
+                  <td class="nhsuk-table__cell" data-label="Invoice ID">
+                    {{ invoiceId }}
+                  </td>
+                  <td class="nhsuk-table__cell" data-label="First names">
+                    {{ firstName }}
+                  </td>
+                  <td class="nhsuk-table__cell" data-label="Last name">
+                    {{ lastName }}
+                  </td>
+                  <td class="nhsuk-table__cell" data-label="Credited months">
+                    {{ creditedMonths }}
+                  </td>
+                  <td class="nhsuk-table__cell" data-label="Contested months">
+                    {{ contestedMonths }}
+                  </td>
+                  <td class="nhsuk-table__cell" data-label="Status">
+                    {% if invoiceStatus == 'Accepted' %}
+                      <strong class="nhsuk-tag nhsuk-tag--green">Accepted</strong>
+                    {% else %}
+                      <strong class="nhsuk-tag nhsuk-tag--red">Rejected</strong>
+                    {% endif %}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+
+          </form>
+
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}

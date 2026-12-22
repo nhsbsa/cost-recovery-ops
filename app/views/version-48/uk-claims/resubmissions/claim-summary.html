@@ -197,23 +197,22 @@ UK claim ID 123456 - Claim summary
                 <div class="nhsuk-card">
                   <div class="nhsuk-card__content">
                     <dl class="nhsuk-summary-list">
+
                       <div class="nhsuk-summary-list__row">
                         <dt class="nhsuk-summary-list__key">
                           Number of invoices contested
                         </dt>
                         <dd class="nhsuk-summary-list__value">
-                          2 invoices
+                          {{ runningTotal.contestedInvoices }} invoices
                         </dd>
                       </div>
-                      
-                      <br>
 
                       <div class="nhsuk-summary-list__row">
                         <dt class="nhsuk-summary-list__key">
                           Total number of maintained months
                         </dt>
                         <dd class="nhsuk-summary-list__value">
-                          1 months
+                          {{ runningTotal.maintainedContestedMonths }} months
                         </dd>
                       </div>
 
@@ -222,34 +221,31 @@ UK claim ID 123456 - Claim summary
                           Total number of withdrawn months
                         </dt>
                         <dd class="nhsuk-summary-list__value">
-                          6 months
+                          {{ runningTotal.totalWithdrawnMonths }} months
                         </dd>
                       </div>
 
                       <br>
-                      
-                      {% if data['s105-generated'] == 'Yes' and data['date-s105-sent-to-ms'] %}
-                        <div class="nhsuk-summary-list__row">
-                          <dt class="nhsuk-summary-list__key">
-                            Number of invoices credited
-                          </dt>
-                          <dd class="nhsuk-summary-list__value">
-                            {{ runningTotal.invoicesCredited }} invoices
-                          </dd>
-                        </div>
 
-                        <div class="nhsuk-summary-list__row">
-                          <dt class="nhsuk-summary-list__key">
-                            Total number of months credited
-                          </dt>
-                          <dd class="nhsuk-summary-list__value">
-                            {{ runningTotal.totalMonthsCredited }} months
-                          </dd>
-                        </div>
+                      <div class="nhsuk-summary-list__row">
+                        <dt class="nhsuk-summary-list__key">
+                          Number of invoices credited
+                        </dt>
+                        <dd class="nhsuk-summary-list__value">
+                          {{ runningTotal.invoicesCredited }} invoices
+                        </dd>
+                      </div>
 
-                        <br>
-                      {% endif %}
+                      <div class="nhsuk-summary-list__row">
+                        <dt class="nhsuk-summary-list__key">
+                          Total number of months credited
+                        </dt>
+                        <dd class="nhsuk-summary-list__value">
+                          {{ runningTotal.totalMonthsCredited }} months
+                        </dd>
+                      </div>
 
+                      <br>
 
                       <div class="nhsuk-summary-list__row">
                         <dt class="nhsuk-summary-list__key">
@@ -259,9 +255,10 @@ UK claim ID 123456 - Claim summary
                           {{ runningTotal.remainingMonths }} months
                         </dd>
                       </div>
-                  </dl>
+
+                    </dl>
+                  </div>
                 </div>
-              </div>
 
               
             </div>

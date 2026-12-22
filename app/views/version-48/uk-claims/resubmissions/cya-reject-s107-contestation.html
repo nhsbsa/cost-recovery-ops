@@ -1,0 +1,175 @@
+
+{% extends 'layout-sidebar.html' %}
+
+{% block pageTitle %}
+Check your answers before rejecting this contestation
+{% endblock %}
+
+{% block beforeContent %}
+{% endblock %}
+
+{% block content %}
+
+{# Identify the selected invoice #}
+{% set invoiceId = data['s107-current-invoice-id'] or '384211' %}
+{% set invoiceDetails = (data.s107InvoiceDetails or {})[invoiceId] or {} %}
+
+{# Alexander James invoice details #}
+{% set firstName = 'Alexander' %}
+{% set lastName = 'James' %}
+{% set currentMonths = 7 %}
+{% set currentAccountingPeriod = '01/01/2025 - 29/07/2025' %}
+
+{# Retrieve contestation details #}
+{% set contestedMonths = invoiceDetails.contestedMonths or 2 %}
+{% set contestationReason = 'The claim has been contested [03]' %}
+
+{# Retrieve the rejection reason entered on the previous page #}
+{% set rejectionReason =
+  invoiceDetails.reasonForRejection or
+  data['s107-reason-for-rejecting-contestation'] or ''
+%}
+
+<div class="nhsBSA-sidebar-container">
+  <div class="nhsBSA-sidebar-wrapper">
+    <div class="nhsBSA-sidebar-content">
+      <div class="nhsuk-width-container-fluid">
+        <div class="nhsuk-main-wrapper" id="maincontent">
+
+          {{ backLink({
+            "href": "javascript:history.go(-1)",
+            "text": "Go back",
+            "classes": "nhsuk-u-margin-bottom-4"
+          }) }}
+
+          <div class="nhsuk-grid-row">
+            <div class="nhsuk-grid-column-two-thirds">
+              <h1 class="nhsuk-heading-xl">
+                Check your answers before rejecting this contestation
+              </h1>
+            </div>
+          </div>
+
+          <form action="cya-reject-s107-contestation" method="post">
+
+            <input type="hidden" name="invoice-id" value="{{ invoiceId }}">
+
+            <div class="nhsuk-grid-row">
+              <div class="nhsuk-grid-column-two-thirds">
+
+                <!--h2 class="nhsuk-heading-m">Invoice details</h2-->
+
+                <dl class="nhsuk-summary-list">
+
+                  <!--div class="nhsuk-summary-list__row">
+                    <dt class="nhsuk-summary-list__key">
+                      Invoice ID
+                    </dt>
+                    <dd class="nhsuk-summary-list__value">
+                      {{ invoiceId }}
+                    </dd>
+                  </div>
+
+                  <div class="nhsuk-summary-list__row">
+                    <dt class="nhsuk-summary-list__key">
+                      First name
+                    </dt>
+                    <dd class="nhsuk-summary-list__value">
+                      {{ firstName }}
+                    </dd>
+                  </div>
+
+                  <div class="nhsuk-summary-list__row">
+                    <dt class="nhsuk-summary-list__key">
+                      Last name
+                    </dt>
+                    <dd class="nhsuk-summary-list__value">
+                      {{ lastName }}
+                    </dd>
+                  </div-->
+
+                  <div class="nhsuk-summary-list__row">
+                    <dt class="nhsuk-summary-list__key">
+                      Previously credited months
+                    </dt>
+                    <dd class="nhsuk-summary-list__value">
+                      {{ currentMonths }}
+                    </dd>
+                  </div>
+
+                  <div class="nhsuk-summary-list__row">
+                    <dt class="nhsuk-summary-list__key">
+                      Previously credited accounting period
+                    </dt>
+                    <dd class="nhsuk-summary-list__value">
+                      {{ currentAccountingPeriod }}
+                    </dd>
+                  </div>
+
+                </dl>
+
+
+                <h2 class="nhsuk-heading-m">Contestation details</h2>
+
+                <dl class="nhsuk-summary-list">
+                  <div class="nhsuk-summary-list__row">
+                    <dt class="nhsuk-summary-list__key">
+                      Reason for contestation
+                    </dt>
+                    <dd class="nhsuk-summary-list__value">
+                      Reason here
+                    </dd>
+                  </div>
+
+                  <div class="nhsuk-summary-list__row">
+                    <dt class="nhsuk-summary-list__key">
+                      Contested months
+                    </dt>
+                    <dd class="nhsuk-summary-list__value">
+                      2
+                    </dd>
+                  </div>
+                </dl>
+
+
+                <dl class="nhsuk-summary-list">
+                  <div class="nhsuk-summary-list__row">
+                    <dt class="nhsuk-summary-list__key">
+                      Reason for rejecting the member state's contestation
+                    </dt>
+                    <dd class="nhsuk-summary-list__value">
+                      {{ rejectionReason }}
+                    </dd>
+                    <dd class="nhsuk-summary-list__action">
+                      <a href="reason-for-rejecting-s107-contestation?invoice-id={{ invoiceId }}">
+                        Change
+                        <span class="nhsuk-u-visually-hidden">
+                          reason for rejecting the member state's contestation
+                        </span>
+                      </a>
+                    </dd>
+                  </div>
+                </dl>
+
+              </div>
+            </div>
+
+            <button class="nhsuk-button nhsuk-button--primary" type="submit" id="submit-button">
+              Save and continue
+            </button>
+
+            <p>
+              <a href="credit-note-invoice?credit-note-invoice={{ invoiceId }}&invoice-contested=yes">
+                Cancel
+              </a>
+            </p>
+
+          </form>
+
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}

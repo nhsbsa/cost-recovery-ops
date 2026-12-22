@@ -55,9 +55,11 @@ Invoices included in contestation ID 3111911
 <!-- More info and code for the page layout can be found at https://beta.nhs.uk/service-manual/styles-components-patterns/layout -->
 {% block content %}
 
-{% set invoiceStatus = (data.s107InvoiceStatuses or {})['Alexander'] %}
+{% set invoiceId = '384211' %}
+{% set invoiceStatus = (data.s107InvoiceStatuses or {})[invoiceId] %}
+{% set status = (data.s107InvoiceStatuses or {})[invoice.invoiceId] or 'Contested' %}
+{% set contestationDetails = (data.s107InvoiceDetails or {})[invoiceId] or {} %}
 
-{# Check whether the invoice has been reviewed #}
 {% set allInvoicesReviewed = (
   invoiceStatus == 'Accepted' or
   invoiceStatus == 'Rejected'
@@ -106,11 +108,9 @@ Invoices included in contestation ID 3111911
                     </h1>
                   </div>
                   {% if allInvoicesReviewed and data['s108-created'] != 'Yes' %}
-                    <form action="confirm-invoices-for-s108" method="post">
-                      <button class="nhsuk-button" type="submit">
-                        Create S108 reply
-                      </button>
-                    </form>
+                    <a href="confirm-invoices-for-s108" class="nhsuk-button">
+                      Create S108 reply
+                    </a>
                   {% endif %}
                 </div>
               </div>
@@ -204,7 +204,7 @@ Invoices included in contestation ID 3111911
         
 
             {% set showStatusColumn = (
-              (data.s107InvoiceStatuses or {})['Alexander'] == 'Contested'
+              (data.s107InvoiceStatuses or {})['384211'] == 'Contested'
             ) %}
             
             
@@ -221,7 +221,6 @@ Invoices included in contestation ID 3111911
               }
             ] %}
 
-            <!-- Start of invoices table -->
             <table role="table" id="s107InvoicesTable" class="nhsuk-table-responsive">
 
               <thead role="rowgroup" class="nhsuk-table__head">
@@ -238,27 +237,23 @@ Invoices included in contestation ID 3111911
 
               <tbody class="nhsuk-table__body">
 
-              {% for invoice in invoices %}
+                {% for invoice in invoices %}
 
-                {# Get the status and contested amount for this invoice #}
-                {% set status = (data.s107InvoiceStatuses or {})[invoice.firstName] %}
-                {% set contestedAmount = (data.contestedAmounts or {})[invoice.firstName] | default(0) | float %}
+                  {% set status = (data.s107InvoiceStatuses or {})[invoice.invoiceId] %}
+                  {% set details = (data.s107InvoiceDetails or {})[invoice.invoiceId] or {} %}
 
-                {# Get the credited months #}
-                {% set creditedMonths = invoice.creditedMonths | default(invoice.currentMonths) | float %}
+                  {% set contestedMonths = details.contestedMonths or invoice.contestedMonths %}
 
-                {# Calculate the current months after contestation #}
-                {% if status == 'Contested' %}
-                  {% set currentMonths = creditedMonths - contestedAmount %}
-                {% else %}
-                  {% set currentMonths = creditedMonths %}
-                {% endif %}
+                  {% if status == 'Accepted' %}
+                    {% set remainingMonths = invoice.creditedMonths - contestedMonths %}
+                  {% else %}
+                    {% set remainingMonths = invoice.creditedMonths %}
+                  {% endif %}
 
-                <tr role="row" class="nhsuk-table__row">
+                  <tr role="row" class="nhsuk-table__row">
+
                     <td role="cell" class="nhsuk-table__cell">
-                      <span class="nhsuk-table-responsive__heading">
-                        Invoice ID
-                      </span>
+                      <span class="nhsuk-table-responsive__heading">Invoice ID</span>
                       {{ invoice.invoiceId }}
                     </td>
 
@@ -271,7 +266,7 @@ Invoices included in contestation ID 3111911
                       <span class="nhsuk-table-responsive__heading">Last name</span>
                       {{ invoice.lastName }}
                     </td>
-                    
+
                     <td role="cell" class="nhsuk-table__cell">
                       <span class="nhsuk-table-responsive__heading">Credited months</span>
                       {{ invoice.creditedMonths }}
@@ -279,23 +274,24 @@ Invoices included in contestation ID 3111911
 
                     <td role="cell" class="nhsuk-table__cell">
                       <span class="nhsuk-table-responsive__heading">Contested months</span>
-                      {{ invoice.contestedMonths }}
+                      {{ contestedMonths }}
                     </td>
-                    
+
                     <td role="cell" class="nhsuk-table__cell">
                       <span class="nhsuk-table-responsive__heading">Status</span>
+
                       {% if status == 'Accepted' %}
                         <strong class="nhsuk-tag nhsuk-tag--green">Accepted</strong>
                       {% elif status == 'Rejected' %}
                         <strong class="nhsuk-tag nhsuk-tag--red">Rejected</strong>
-                      {% else%}
+                      {% else %}
                         <strong class="nhsuk-tag nhsuk-tag--grey">Contested</strong>
                       {% endif %}
                     </td>
 
                     <td role="cell" class="nhsuk-table__cell">
                       <span class="nhsuk-table-responsive__heading">Action</span>
-                      <a href="credit-note-invoice?credit-note-invoice={{ invoice.firstName }}&invoice-contested=yes">
+                      <a href="credit-note-invoice?credit-note-invoice={{ invoice.invoiceId }}&invoice-contested=yes">
                         View invoice
                       </a>
                     </td>

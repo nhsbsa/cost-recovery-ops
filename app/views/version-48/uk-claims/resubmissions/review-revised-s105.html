@@ -1,0 +1,208 @@
+ 
+{% extends 'layout-sidebar.html' %}
+
+{% block pageTitle %}
+Review revised credit note (S105)
+{% endblock %}
+
+{% block content %}
+
+{# Retrieve Alexander's S107 contestation status #}
+{% set alexanderInvoiceId = '384211' %}
+{% set alexanderStatus = (data.s107InvoiceStatuses or {})[alexanderInvoiceId] or 'Not reviewed' %}
+
+{# Madeline Fay #}
+{% set madelineInvoiceId = '394829' %}
+{% set madelineInitialMonths = 7 %}
+
+{# Retrieve the months entered when crediting Madeline's invoice #}
+{% set madelineCreditDetails = (data.averageCostCreditedInvoiceDetails or {})[madelineInvoiceId] or {} %}
+
+{# Default to 3 months if no value has been entered #}
+{% set madelinePreviouslyCreditedMonths = madelineCreditDetails['total-number-of-months-to-credit'] or 3 %}
+{% set madelinePreviouslyCreditedMonths = madelinePreviouslyCreditedMonths | int %}
+{% set madelineRevisedMonths = madelinePreviouslyCreditedMonths %}
+
+{# Alexander James #}
+{% set alexanderInitialMonths = 7 %}
+{% set alexanderCreditDetails = (data.averageCostCreditedInvoiceDetails or {})[alexanderInvoiceId] or {} %}
+
+{# Default to 7 months if no value has been entered #}
+{% set alexanderPreviouslyCreditedMonths = alexanderCreditDetails['total-number-of-months-to-credit'] or 7 %}
+{% set alexanderPreviouslyCreditedMonths = alexanderPreviouslyCreditedMonths | int %}
+
+{% set alexanderContestedMonths = 2 %}
+{% set alexanderRevisedMonths = alexanderPreviouslyCreditedMonths %}
+
+{# Deduct the contested months if accepted #}
+{% if alexanderStatus == 'Accepted' %}
+  {% set alexanderRevisedMonths = alexanderPreviouslyCreditedMonths - alexanderContestedMonths %}
+{% endif %}
+
+{# Retrieve additional invoices selected by the user #}
+{% set additionalInvoices = additionalInvoices or [] %}
+{% set additionalInvoicesTotal = additionalInvoicesTotal | int %}
+
+{# Calculate revised credit note totals #}
+{% set revisedInvoiceCount = 2 + (additionalInvoices | length) %}
+{% set revisedMonthsTotal = madelineRevisedMonths + alexanderRevisedMonths + additionalInvoicesTotal %}
+
+<div class="nhsBSA-sidebar-container">
+  <div class="nhsBSA-sidebar-wrapper">
+    <div class="nhsBSA-sidebar-content">
+      <div class="nhsuk-width-container-fluid">
+        <div class="nhsuk-main-wrapper" id="maincontent">
+
+          {{ backLink({
+            "href": "javascript:history.go(-1)",
+            "text": "Go back",
+            "classes": "nhsuk-u-margin-bottom-4"
+          }) }}
+
+          <form action="review-revised-s105" method="post">
+
+            <div class="nhsuk-grid-row">
+              <div class="nhsuk-grid-column-two-thirds">
+                <h1 class="nhsuk-heading-xl">Review revised credit note (S105)</h1>
+
+                <p>This revised credit note will contain <strong>{{ revisedInvoiceCount }}</strong> invoices.</p>
+              </div>
+            </div>
+
+            <div class="nhsuk-form-group">
+
+              <table role="table" class="nhsuk-table-responsive">
+
+                <thead role="rowgroup" class="nhsuk-table__head">
+                  <tr role="row">
+                    <th scope="col">Invoice ID</th>
+                    <th scope="col">First names</th>
+                    <th scope="col">Last name</th>
+                    <th scope="col">Initial months</th>
+                    <th scope="col">Previously credited months</th>
+                    <th scope="col">Revised months</th>
+                  </tr>
+                </thead>
+
+                <tbody class="nhsuk-table__body">
+
+                  {# Madeline Fay #}
+                  <tr class="nhsuk-table__row">
+                    <td class="nhsuk-table__cell" data-label="Invoice ID">
+                      {{ madelineInvoiceId }}
+                    </td>
+                    <td class="nhsuk-table__cell" data-label="First names">
+                      Madeline
+                    </td>
+                    <td class="nhsuk-table__cell" data-label="Last name">
+                      Fay
+                    </td>
+                    <td class="nhsuk-table__cell" data-label="Initial months">
+                      {{ madelineInitialMonths }}
+                    </td>
+                    <td class="nhsuk-table__cell" data-label="Previously credited months">
+                      {{ madelinePreviouslyCreditedMonths }}
+                    </td>
+                    <td class="nhsuk-table__cell" data-label="Revised months">
+                      {{ madelineRevisedMonths }}
+                    </td>
+                  </tr>
+
+                  {# Alexander James #}
+                  <tr class="nhsuk-table__row">
+                    <td class="nhsuk-table__cell" data-label="Invoice ID">
+                      {{ alexanderInvoiceId }}
+                    </td>
+                    <td class="nhsuk-table__cell" data-label="First names">
+                      Alexander
+                    </td>
+                    <td class="nhsuk-table__cell" data-label="Last name">
+                      James
+                    </td>
+                    <td class="nhsuk-table__cell" data-label="Initial months">
+                      {{ alexanderInitialMonths }}
+                    </td>
+                    <td class="nhsuk-table__cell" data-label="Previously credited months">
+                      {{ alexanderPreviouslyCreditedMonths }}
+                    </td>
+                    <td class="nhsuk-table__cell" data-label="Revised months">
+                      {{ alexanderRevisedMonths }}
+                    </td>
+                  </tr>
+
+                  {# Additional invoices selected by the user #}
+                  {% for invoice in additionalInvoices %}
+                    <tr class="nhsuk-table__row">
+                      <td class="nhsuk-table__cell" data-label="Invoice ID">
+                        {{ invoice.invoiceId }}
+                      </td>
+                      <td class="nhsuk-table__cell" data-label="First names">
+                        {{ invoice.firstName }}
+                      </td>
+                      <td class="nhsuk-table__cell" data-label="Last name">
+                        {{ invoice.lastName }}
+                      </td>
+                      <td class="nhsuk-table__cell" data-label="Initial months">
+                        {{ invoice.initialMonths }}
+                      </td>
+                      <td class="nhsuk-table__cell" data-label="Previously credited months">
+                        {{ invoice.previouslyCreditedMonths }}
+                      </td>
+                      <td class="nhsuk-table__cell" data-label="Revised months">
+                        {{ invoice.revisedMonths }}
+                      </td>
+                    </tr>
+                  {% endfor %}
+
+                </tbody>
+
+                <tfoot>
+                  <tr>
+                    <th colspan="5" scope="row" class="nhsuk-table__header">
+                      Total revised credit note
+                    </th>
+                    <td class="nhsuk-table__cell">
+                      <strong>{{ revisedMonthsTotal }} months</strong>
+                    </td>
+                  </tr>
+                </tfoot>
+
+              </table>
+
+            </div>
+
+            <div class="nhsuk-form-group">
+              <fieldset class="nhsuk-fieldset">
+                <legend class="nhsuk-fieldset__legend nhsuk-fieldset__legend--m">
+                  Do you want to add more invoices to this revised credit note?
+                </legend>
+
+                <div class="nhsuk-radios" data-module="nhsuk-radios">
+
+                  <div class="nhsuk-radios__item">
+                    <input class="nhsuk-radios__input" id="add-more-invoices-to-revised-s105-yes" name="add-more-invoices-to-revised-s105" type="radio" value="Yes" {% if data['add-more-invoices-to-revised-s105'] == 'Yes' %}checked{% endif %} required>
+                    <label class="nhsuk-label nhsuk-radios__label" for="add-more-invoices-to-revised-s105-yes">Yes</label>
+                  </div>
+
+                  <div class="nhsuk-radios__item">
+                    <input class="nhsuk-radios__input" id="add-more-invoices-to-revised-s105-no" name="add-more-invoices-to-revised-s105" type="radio" value="No" {% if data['add-more-invoices-to-revised-s105'] == 'No' %}checked{% endif %}>
+                    <label class="nhsuk-label nhsuk-radios__label" for="add-more-invoices-to-revised-s105-no">No</label>
+                  </div>
+
+                </div>
+              </fieldset>
+            </div>
+
+            <button class="nhsuk-button nhsuk-button--primary" type="submit" id="continue-button">
+              Continue
+            </button>
+
+          </form>
+
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
