@@ -2862,11 +2862,23 @@ router.get([/credit-note-invoice/], function(req, res) {
     req.query['invoice-id']
   );
 
+  const invoiceId = String(invoice.id || req.query['invoice-id'] || '384211');
+
+  const s107Details = getS107InvoiceDetails(data, invoiceId);
+
+  const s107Status =
+    (data.s107InvoiceStatuses || {})[invoiceId] || '';
+
   res.render(
     'version-48/uk-claims/resubmissions/credit-note-invoice',
     {
       data: data,
-      invoice: invoice
+      invoice: invoice,
+      invoiceId: invoiceId,
+      reasonForContestation: s107Details.reasonForContestation,
+      contestedMonths: s107Details.contestedMonths,
+      rejectionReason: s107Details.reasonForRejection || '',
+      s107Status: s107Status
     }
   );
 
@@ -3316,6 +3328,25 @@ router.post([/generate-s105/], function (req, res) {
 
 // Add an S107 contestation //
 
+// Get S107 contestation details for an invoice
+function getS107InvoiceDetails(data, invoiceId) {
+
+  data.s107InvoiceDetails = data.s107InvoiceDetails || {};
+
+  const existingDetails = data.s107InvoiceDetails[invoiceId] || {};
+
+  data.s107InvoiceDetails[invoiceId] = {
+    ...existingDetails,
+    reasonForContestation:
+      existingDetails.reasonForContestation ||
+      'IMO has been contested [04]',
+    contestedMonths:
+      existingDetails.contestedMonths || 2
+  };
+
+  return data.s107InvoiceDetails[invoiceId];
+}
+
 // View S107 contestation details and workflow status
 router.get([/s107-contestations/], function(req, res) {
 
@@ -3703,18 +3734,26 @@ router.get([/reason-for-rejecting-s107-contestation/], function(req, res) {
 
   data['s107-current-invoice-id'] = invoiceId;
 
-  const details = (data.s107InvoiceDetails || {})[invoiceId] || {};
+  // Get existing S107 contestation details
+  const details = getS107InvoiceDetails(data, invoiceId);
+
+  const s107Status =
+    (data.s107InvoiceStatuses || {})[invoiceId] || '';
 
   res.render(
     'version-48/uk-claims/resubmissions/reason-for-rejecting-s107-contestation',
     {
       data,
       invoiceId,
-      rejectionReason: details.reasonForRejection || ''
+      reasonForContestation: details.reasonForContestation,
+      contestedMonths: details.contestedMonths,
+      rejectionReason: details.reasonForRejection || '',
+      s107Status
     }
   );
 
 });
+
 
 // Enter reason for rejecting the S107 contestation
 router.post([/reason-for-rejecting-s107-contestation/], function(req, res) {
@@ -3734,17 +3773,22 @@ router.post([/reason-for-rejecting-s107-contestation/], function(req, res) {
   data['s107-current-invoice-id'] = invoiceId;
   data['s107-reason-for-rejecting-contestation'] = rejectionReason;
 
-  data.s107InvoiceDetails = data.s107InvoiceDetails || {};
+  // Get existing S107 contestation details
+  const existingDetails = getS107InvoiceDetails(data, invoiceId);
 
-  const existingDetails = data.s107InvoiceDetails[invoiceId] || {};
-
+  // Save rejection reason while preserving original contestation details
   data.s107InvoiceDetails[invoiceId] = {
     ...existingDetails,
-    contestedMonths: existingDetails.contestedMonths || 2,
+    reasonForContestation: 'IMO has been contested [04]',
+    contestedMonths: 2,
     reasonForRejection: rejectionReason
   };
 
-  console.log('S107 rejection reason saved:', invoiceId, rejectionReason);
+  console.log(
+    'S107 rejection reason saved:',
+    invoiceId,
+    rejectionReason
+  );
 
   res.redirect(
     '/version-48/uk-claims/resubmissions/cya-reject-s107-contestation'
@@ -3762,16 +3806,20 @@ router.get([/cya-reject-s107-contestation/], function(req, res) {
     data['s107-current-invoice-id'] || '384211'
   );
 
-  data.s107InvoiceDetails = data.s107InvoiceDetails || {};
+  const details = getS107InvoiceDetails(data, invoiceId);
 
-  const details = data.s107InvoiceDetails[invoiceId] || {};
+  const s107Status =
+    (data.s107InvoiceStatuses || {})[invoiceId] || '';
 
   res.render(
     'version-48/uk-claims/resubmissions/cya-reject-s107-contestation',
     {
       data,
       invoiceId,
-      rejectionReason: details.reasonForRejection || ''
+      reasonForContestation: details.reasonForContestation,
+      contestedMonths: details.contestedMonths,
+      rejectionReason: details.reasonForRejection || '',
+      s107Status
     }
   );
 

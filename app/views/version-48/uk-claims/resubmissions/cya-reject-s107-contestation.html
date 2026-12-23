@@ -20,9 +20,9 @@ Check your answers before rejecting this contestation
 {% set currentMonths = 7 %}
 {% set currentAccountingPeriod = '01/01/2025 - 29/07/2025' %}
 
-{# Retrieve contestation details #}
-{% set contestedMonths = invoiceDetails.contestedMonths or 2 %}
-{% set contestationReason = 'The claim has been contested [03]' %}
+{# Retrieve original contestation details #}
+{% set contestationReason = invoiceDetails.reasonForContestation or reasonForContestation or 'IMO has been contested [04]' %}
+{% set contestedMonths = invoiceDetails.contestedMonths or contestedMonths or 2 %}
 
 {# Retrieve the rejection reason entered on the previous page #}
 {% set rejectionReason =
@@ -57,36 +57,7 @@ Check your answers before rejecting this contestation
             <div class="nhsuk-grid-row">
               <div class="nhsuk-grid-column-two-thirds">
 
-                <!--h2 class="nhsuk-heading-m">Invoice details</h2-->
-
                 <dl class="nhsuk-summary-list">
-
-                  <!--div class="nhsuk-summary-list__row">
-                    <dt class="nhsuk-summary-list__key">
-                      Invoice ID
-                    </dt>
-                    <dd class="nhsuk-summary-list__value">
-                      {{ invoiceId }}
-                    </dd>
-                  </div>
-
-                  <div class="nhsuk-summary-list__row">
-                    <dt class="nhsuk-summary-list__key">
-                      First name
-                    </dt>
-                    <dd class="nhsuk-summary-list__value">
-                      {{ firstName }}
-                    </dd>
-                  </div>
-
-                  <div class="nhsuk-summary-list__row">
-                    <dt class="nhsuk-summary-list__key">
-                      Last name
-                    </dt>
-                    <dd class="nhsuk-summary-list__value">
-                      {{ lastName }}
-                    </dd>
-                  </div-->
 
                   <div class="nhsuk-summary-list__row">
                     <dt class="nhsuk-summary-list__key">
@@ -108,16 +79,16 @@ Check your answers before rejecting this contestation
 
                 </dl>
 
-
                 <h2 class="nhsuk-heading-m">Contestation details</h2>
 
                 <dl class="nhsuk-summary-list">
+
                   <div class="nhsuk-summary-list__row">
                     <dt class="nhsuk-summary-list__key">
                       Reason for contestation
                     </dt>
                     <dd class="nhsuk-summary-list__value">
-                      Reason here
+                      {{ contestationReason }}
                     </dd>
                   </div>
 
@@ -126,11 +97,11 @@ Check your answers before rejecting this contestation
                       Contested months
                     </dt>
                     <dd class="nhsuk-summary-list__value">
-                      2
+                      {{ contestedMonths }}
                     </dd>
                   </div>
-                </dl>
 
+                </dl>
 
                 <dl class="nhsuk-summary-list">
                   <div class="nhsuk-summary-list__row">
